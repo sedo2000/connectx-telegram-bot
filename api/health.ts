@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  if (req.query.deep === '1') {
+  if (new URL(req.url || '/', 'http://localhost').searchParams.get('deep') === '1') {
     const token = process.env.BOT_TOKEN;
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
