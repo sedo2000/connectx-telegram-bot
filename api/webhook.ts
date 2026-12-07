@@ -126,7 +126,7 @@ async function showAdminPanel(ctx:any){
     supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
     supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
   ]);
-  await ctx.reply('🫐 لوحة مطور Blueberry\\n\\n👥 المستخدمون: '+(u.count??0)+'\\n✉️ الرسائل المستلمة: '+(m.count??0)+'\\n⚠️ البلاغات المفتوحة: '+(r.count??0)+'\\n🚫 المحظورون: '+(b.count??0),{reply_markup:adminKeyboard()});
+  await ctx.reply('🫐 لوحة مطور Blueberry\n\n👥 المستخدمون: '+(u.count??0)+'\n✉️ الرسائل المستلمة: '+(m.count??0)+'\n⚠️ البلاغات المفتوحة: '+(r.count??0)+'\n🚫 المحظورون: '+(b.count??0),{reply_markup:adminKeyboard()});
 }
 function coloredKeyboard(rows:any[][]):any{
   return {inline_keyboard:rows.map(row=>row.map(b=>{
@@ -326,7 +326,7 @@ if(bot){
   });
   bot.callbackQuery('games',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('🎮 الألعاب والتحديات والأسئلة\\nاختر ما تريد تجربته:',{reply_markup:coloredKeyboard([
+    await ctx.reply('🎮 الألعاب والتحديات والأسئلة\nاختر ما تريد تجربته:',{reply_markup:coloredKeyboard([
       [{text:'❓ سؤال عشوائي',data:'play:question',style:'primary'}],
       [{text:'🎯 تحدٍ عشوائي',data:'play:challenge',style:'success'}],
       [{text:'⬅️ رجوع للقائمة',data:'home',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]
@@ -339,14 +339,14 @@ if(bot){
     if(error){console.error('load game content',error.message);await ctx.reply('تعذر تحميل المحتوى الآن.');return;}
     if(!data?.length){await ctx.reply(kind==='question'?'لم يضف المطور أسئلة بعد. عُد لاحقاً!':'لم يضف المطور تحديات بعد. عُد لاحقاً!');return;}
     const item=data[Math.floor(Math.random()*data.length)];
-    await ctx.reply((kind==='question'?'❓ سؤال لك:\\n\\n':'🎯 تحديك:\\n\\n')+item.body,{reply_markup:coloredKeyboard([
+    await ctx.reply((kind==='question'?'❓ سؤال لك:\n\n':'🎯 تحديك:\n\n')+item.body,{reply_markup:coloredKeyboard([
       [{text:'🔄 واحد آخر',data:'play:'+kind,style:'primary'}],
       [{text:'🏠 القائمة الرئيسية',data:'home',style:'success'}]
     ])});
   });
   bot.callbackQuery('consult',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('🫐 قسم شاورني\\nأنشئ رابطك الشخصي لاستقبال الاستشارات من الآخرين.',{
+    await ctx.reply('🫐 قسم شاورني\nأنشئ رابطك الشخصي لاستقبال الاستشارات من الآخرين.',{
       reply_markup:coloredKeyboard([[{text:'✨ إنشاء رابطي الخاص',data:'consult:create',style:'success'}]])
     });
   });
@@ -368,7 +368,7 @@ if(bot){
       [{text:'📤 مشاركة الرابط',url:share,style:'primary'}],
       [{text:'🔄 عرض رابط شاورني',data:'consult:create',style:'primary'}]
     ]);
-    await ctx.reply('💖 تم إنشاء رابطك الشخصي بنجاح!\\nاستخدم زر «نسخ الرابط» أو «مشاركة الرابط» لنشره.\\n\\nرابطك محفوظ ويمكنك العودة إلى هذا القسم في أي وقت.',{reply_markup:keyboard});
+    await ctx.reply('💖 تم إنشاء رابطك الشخصي بنجاح!\nاستخدم زر «نسخ الرابط» أو «مشاركة الرابط» لنشره.\n\nرابطك محفوظ ويمكنك العودة إلى هذا القسم في أي وقت.',{reply_markup:keyboard});
   });
   bot.callbackQuery(/^ask:(\d+)$/,async ctx=>{
     const ownerId=Number(ctx.match[1]);
@@ -412,7 +412,7 @@ if(bot){
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'هذه الإعدادات للمطور فقط'});return;}
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
     await ctx.answerCallbackQuery();
-    await ctx.reply('⚙️ '+tr(lang,'settings')+'\\n'+tr(lang,'settingsHint'),{reply_markup:coloredKeyboard([[{text:'🚫 '+tr(lang,'blockedList'),data:'listblocked',style:'danger'}],[{text:'⬅️ '+tr(lang,'menu'),data:'home',style:'primary'}]])});
+    await ctx.reply('⚙️ '+tr(lang,'settings')+'\n'+tr(lang,'settingsHint'),{reply_markup:coloredKeyboard([[{text:'🚫 '+tr(lang,'blockedList'),data:'listblocked',style:'danger'}],[{text:'⬅️ '+tr(lang,'menu'),data:'home',style:'primary'}]])});
   });  bot.command('setwelcome',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {error}=await supabase!.from('welcome_editors').upsert({user_id:ctx.from.id,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});
@@ -434,7 +434,7 @@ if(bot){
     const action=ctx.match[1]; await ctx.answerCallbackQuery();
     if(action==='stats'){await showAdminPanel(ctx);return;}
     if(action==='questions'){
-      await ctx.reply('🧠 إدارة بنك الأسئلة والتحديات\\nأضف محتوى ليظهر للمستخدمين في قسم الألعاب والأسئلة.',{reply_markup:coloredKeyboard([
+      await ctx.reply('🧠 إدارة بنك الأسئلة والتحديات\nأضف محتوى ليظهر للمستخدمين في قسم الألعاب والأسئلة.',{reply_markup:coloredKeyboard([
         [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'}],
         [{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],
         [{text:'📚 عرض الكل',data:'admin:list_questions',style:'primary'}],
@@ -444,7 +444,7 @@ if(bot){
     }
     if(action==='add_question'||action==='add_challenge'){
       await supabase!.from('admin_content_sessions').upsert({admin_id:adminId,action,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'admin_id'});
-      await ctx.reply(action==='add_question'?'أرسل نص السؤال الجديد الآن.':'أرسل نص التحدي الجديد الآن.\\nسيظهر للمستخدمين في قسم الألعاب والأسئلة.');
+      await ctx.reply(action==='add_question'?'أرسل نص السؤال الجديد الآن.':'أرسل نص التحدي الجديد الآن.\nسيظهر للمستخدمين في قسم الألعاب والأسئلة.');
       return;
     }
     if(action==='list_questions'||action==='list_question_only'||action==='list_challenge_only'){
@@ -467,7 +467,7 @@ if(bot){
     }
     if(action==='inbox'){await ctx.reply('📥 الرسائل الواردة: استخدم الأزرار الموجودة أسفل إشعارات الرسائل.');return;}
     if(action==='reports'){await ctx.reply('لعرض البلاغات اضغط /reports');return;}
-    if(action==='users'){const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});await ctx.reply('👥 إجمالي المستخدمين: '+(count??0)+'\\nللحظر: /ban USER_ID\\nلرفع الحظر: /unban USER_ID');return;}
+    if(action==='users'){const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});await ctx.reply('👥 إجمالي المستخدمين: '+(count??0)+'\nللحظر: /ban USER_ID\nلرفع الحظر: /unban USER_ID');return;}
     if(action==='setwelcome'){await supabase!.from('welcome_editors').upsert({user_id:adminId,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});await ctx.reply(tr((await getUser(adminId))?.language||'ar','welcomePrompt'));return;}
     if(action==='resetwelcome'){const {error}=await supabase!.from('welcome_settings').delete().eq('owner_id',0);await ctx.reply(error?'تعذر إعادة الترحيب.':'تمت إعادة الترحيب الافتراضي.');return;}
     if(action==='settings'){
@@ -746,7 +746,7 @@ if(bot){
         await bot!.api.sendMessage(recipient,notice,{reply_markup:await donationKeyboard()});
         await ctx.reply('تم إرسال الرد بنجاح.',{reply_markup:await donationKeyboard()});
       }else{
-        const notice='💮 وصلت لك رسالة جديدة\\n\\n💖 المحتوى\\n↓↓↓';
+        const notice='💮 وصلت لك رسالة جديدة\n\n💖 المحتوى\n↓↓↓';
         const keyboard=coloredKeyboard([
           [{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],
           [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
