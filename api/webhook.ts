@@ -229,7 +229,13 @@ if(bot){
   });
   bot.callbackQuery('consult',async ctx=>{
     await ctx.answerCallbackQuery();
-    let user=await getUser(ctx.from.id);
+    await ctx.reply('🫐 قسم شاورني\\nأنشئ رابطك الشخصي لاستقبال الاستشارات من الآخرين.',{
+      reply_markup:new InlineKeyboard().text('✨ إنشاء رابطي الخاص','consult:create')
+    });
+  });
+  bot.callbackQuery('consult:create',async ctx=>{
+    await ctx.answerCallbackQuery({text:'يتم تجهيز رابطك الشخصي...'});
+    const user=await getUser(ctx.from.id);
     let code=String(user?.consultation_code||'');
     if(!/^[A-Za-z0-9_-]{8,16}$/.test(code)){
       code=randomBytes(7).toString('base64url');
@@ -239,7 +245,13 @@ if(bot){
     const me=await bot!.api.getMe();
     if(!me.username){await ctx.reply('تعذر الحصول على اسم البوت حالياً.');return;}
     const link='https://t.me/'+me.username+'?start='+code;
-    await ctx.reply('🫐 رابط شاورني الخاص بك:\\n'+link+'\\n\\nهذا رابطك الشخصي الدائم. شاركه في قناتك أو مع أصدقائك لاستقبال الاستشارات.',{reply_markup:new InlineKeyboard().url('📤 مشاركة الرابط','https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry'))});
+    const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry');
+    const keyboard:any={inline_keyboard:[
+      [{text:'📋 نسخ الرابط',copy_text:{text:link}}],
+      [{text:'📤 مشاركة الرابط',url:share}],
+      [{text:'🔄 عرض رابط شاورني',callback_data:'consult:create'}]
+    ]};
+    await ctx.reply('💖 تم إنشاء رابطك الشخصي بنجاح!\\nاستخدم زر «نسخ الرابط» أو «مشاركة الرابط» لنشره.\\n\\nرابطك محفوظ ويمكنك العودة إلى هذا القسم في أي وقت.',{reply_markup:keyboard});
   });
   bot.callbackQuery(/^ask:(\d+)$/,async ctx=>{
     const ownerId=Number(ctx.match[1]);
