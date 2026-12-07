@@ -18,7 +18,7 @@ const languages = [
 
 const translations: Record<string,Record<string,string>> = {
   ar:{welcome:'أهلاً بك في Blueberry 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم Blueberry ⭐',language:'تغيير اللغة',sendMode:'وضع الإرسال',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك Blueberry.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في Blueberry! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
-  en:{welcome:'Welcome to Blueberry 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support Blueberry ⭐',language:'Change language',sendMode:'Sending mode',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the Blueberry owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to Blueberry! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
+  en:{welcome:'Welcome to Blueberry 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'تبرع لبوت Blueberry جعلها في ميزان حسناتك ⭐',language:'Change language',sendMode:'Sending mode',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the Blueberry owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to Blueberry! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
   tr:{welcome:'Blueberry’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'Blueberry’i destekle ⭐',language:'Dili değiştir',sendMode:'Gönderim modu',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
   ru:{welcome:'Добро пожаловать в Blueberry 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать Blueberry ⭐',language:'Изменить язык',sendMode:'Режим отправки',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
 };
@@ -74,7 +74,7 @@ function askLinkKeyboard(ownerId:number){return coloredKeyboard([[{text:'🫐 ش
 let donationLinkCache:string|null=null;
 async function getDonationLink():Promise<string>{
   if(donationLinkCache)return donationLinkCache;
-  donationLinkCache=await bot!.api.createInvoiceLink('ادعم Blueberry','تبرع اختياري لدعم استمرار بوت Blueberry','blueberry-support','', 'XTR',[{label:'دعم Blueberry',amount:10}]);
+  donationLinkCache=await bot!.api.createInvoiceLink('ادعم Blueberry','تبرع لبوت Blueberry جعلها في ميزان حسناتك','blueberry-support','', 'XTR',[{label:'دعم Blueberry',amount:10}]);
   return donationLinkCache;
 }
 async function donationKeyboard(){return coloredKeyboard([[{text:'تبرع لبوت Blueberry ⭐',url:await getDonationLink(),style:'success'}]]);}
@@ -94,7 +94,8 @@ function adminKeyboard():any{
     [{text:'🧹 مسح قائمة المحظورين',data:'admin:clearblocked',style:'danger'}],
     [{text:'🧹 مسح قائمة المكتومين',data:'admin:clearmuted',style:'danger'}],
     [{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الترحيب',data:'admin:resetwelcome',style:'danger'}],
-    [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'},{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],\n    [{text:'🧠 إدارة الأسئلة والتحديات',data:'admin:questions',style:'primary'}],
+    [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'},{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],
+    [{text:'🧠 إدارة الأسئلة والتحديات',data:'admin:questions',style:'primary'}],
     [{text:'⚙️ أقسام الإعدادات',data:'admin:settings',style:'primary'}]
   ]);
 }
@@ -225,7 +226,11 @@ if(bot){
     }
     const user=await getUser(ctx.from.id);
     const isFirstStart=!Number(user?.last_start_message_id||0);
-    let confessionOwner:number|null=null;\n    if(payload && /^[A-Za-z0-9_-]{8,16}$/.test(payload)){\n      const {data:owner}=await supabase!.from('users').select('telegram_id').eq('confession_code',payload).maybeSingle();\n      if(owner?.telegram_id && Number(owner.telegram_id)!==ctx.from.id){ confessionOwner=Number(owner.telegram_id); await supabase!.from('users').update({pending_recipient_id:confessionOwner,pending_confession:true}).eq('telegram_id',ctx.from.id); }\n    }\n    if(!user?.language_selected){
+    let confessionOwner:number|null=null;
+    if(payload && /^[A-Za-z0-9_-]{8,16}$/.test(payload)){
+      const {data:owner}=await supabase!.from('users').select('telegram_id').eq('confession_code',payload).maybeSingle();
+      if(owner?.telegram_id && Number(owner.telegram_id)!==ctx.from.id){ confessionOwner=Number(owner.telegram_id); await supabase!.from('users').update({pending_recipient_id:confessionOwner,pending_confession:true}).eq('telegram_id',ctx.from.id); }
+    }\n    if(!user?.language_selected){
       await sendOrEditStartPanel(ctx,tr('ar','choose'),langKeyboard());
       return;
     }
@@ -264,7 +269,7 @@ if(bot){
   });
   bot.callbackQuery('confessions',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('💌 قسم الاعترافات\\nأنشئ رابطك الخاص لاستقبال الاعترافات، أو أرسل اعترافاً مجهولاً.',{reply_markup:coloredKeyboard([
+    await ctx.reply('💌 قسم الاعترافات\nأنشئ رابطك الخاص لاستقبال الاعترافات، أو أرسل اعترافاً مجهولاً.',{reply_markup:coloredKeyboard([
       [{text:'🔗 إنشاء رابط اعترافاتي',data:'confession:create',style:'success'}],
       [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'primary'}]
     ])});
@@ -371,9 +376,13 @@ if(bot){
     await ctx.answerCallbackQuery();
     await startSession(ctx,recipient,ctx.match[1]==='anon');
   });
+  bot.callbackQuery('ui:delete',async ctx=>{
+    await ctx.answerCallbackQuery({text:'تم حذف الرسالة'});
+    try{await ctx.deleteMessage();}catch(e){console.error('delete UI message',e);}
+  });
   bot.callbackQuery('home',async ctx=>{
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
-    await ctx.answerCallbackQuery();await ctx.reply(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
+    await ctx.answerCallbackQuery();try{await ctx.deleteMessage();}catch{} await ctx.reply(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
   });
   bot.callbackQuery('settings',async ctx=>{
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'هذه الإعدادات للمطور فقط'});return;}
@@ -415,16 +424,16 @@ if(bot){
     if(action==='list_questions'){
       const {data,error}=await supabase!.from('blueberry_questions').select('id,kind,body,active').order('created_at',{ascending:false}).limit(30);
       if(error){await ctx.reply('تعذر تحميل الأسئلة.');return;}
-      if(!data?.length){await ctx.reply('لا توجد أسئلة أو تحديات بعد.');return;}
+      if(!data?.length){await ctx.reply(action==='list_question_only'?'لا توجد أسئلة للحذف.':action==='list_challenge_only'?'لا توجد تحديات للحذف.':'لا توجد أسئلة أو تحديات بعد.',{reply_markup:coloredKeyboard([[{text:'⬅️ رجوع',data:'admin:questions',style:'primary'}]])});return;}
       for(const item of data){
-        await ctx.reply((item.kind==='question'?'❓ ':'🎯 ')+item.body,{reply_markup:coloredKeyboard([[{text:item.active?'🗑️ حذف':'تم الحذف',data:'admin:delete_content:'+item.id,style:'danger'}]])});
+        await ctx.reply((item.kind==='question'?'❓ سؤال: ':'🎯 تحدٍ: ')+item.body,{reply_markup:coloredKeyboard([[{text:'🗑️ حذف '+(item.kind==='question'?'السؤال':'التحدي'),data:'admin:delete_content:'+item.id,style:'danger'}],[{text:'⬅️ رجوع',data:'admin:questions',style:'primary'}]])});
       }return;
     }
     if(action.startsWith('delete_content:')){
       const id=Number(action.split(':')[1]);
       if(!Number.isSafeInteger(id)||id<=0){await ctx.reply('معرّف غير صالح.');return;}
       const {error}=await supabase!.from('blueberry_questions').update({active:false}).eq('id',id);
-      await ctx.reply(error?'تعذر حذف المحتوى.':'تم حذف المحتوى من قائمة المستخدمين.');
+      await ctx.reply(error?'تعذر حذف المحتوى.':'🗑️ تم حذف المحتوى بنجاح.',{reply_markup:coloredKeyboard([[{text:'⬅️ رجوع لإدارة الأسئلة',data:'admin:questions',style:'primary'}]])});
       return;
     }
     if(action==='inbox'){await ctx.reply('📥 الرسائل الواردة: استخدم الأزرار الموجودة أسفل إشعارات الرسائل.');return;}
@@ -521,16 +530,16 @@ if(bot){
   });
   bot.callbackQuery('donate',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('💖 تبرع لبوت Blueberry بنجوم Telegram:',{reply_markup:await donationKeyboard()});
+    await ctx.reply('تبرع لبوت Blueberry جعلها في ميزان حسناتك',{reply_markup:await donationKeyboard()});
   });
   bot.callbackQuery(/^stars:(\d+)$/,async ctx=>{
     const amount=Number(ctx.match[1]);
     if(![10,50,100,250].includes(amount)){await ctx.answerCallbackQuery({text:'Invalid amount'});return;}
     await ctx.answerCallbackQuery();
-    await ctx.replyWithInvoice('Support Blueberry','Voluntary support for Blueberry','blueberry-donation','XTR',[{label:amount+' Telegram Stars',amount}],{});
+    await ctx.replyWithInvoice('Support Blueberry','تبرع لبوت Blueberry جعلها في ميزان حسناتك','blueberry-donation','XTR',[{label:amount+' Telegram Stars',amount}],{});
   });
   bot.on('pre_checkout_query',ctx=>ctx.answerPreCheckoutQuery(true));
-  bot.on('message:successful_payment',async ctx=>{await ctx.reply('Thank you for supporting Blueberry! ⭐');});
+  bot.on('message:successful_payment',async ctx=>{await ctx.reply('شكراً لتبرعك لبوت Blueberry، جعلها الله في ميزان حسناتك ⭐');});
   bot.command('admin',async ctx=>{if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private')return;await showAdminPanel(ctx);});  bot.command('reports',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {data,error}=await supabase!.from('message_reports').select('id,reporter_id,reported_id,reason,created_at').eq('status','open').order('created_at',{ascending:false}).limit(10);
