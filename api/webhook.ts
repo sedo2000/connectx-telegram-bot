@@ -69,7 +69,7 @@ function langKeyboard(){
   return kb;
 }
 function homeKeyboard(lang:string){
-  return new InlineKeyboard().text('📥 '+tr(lang,'inbox'),'inbox').text('⚙️ '+tr(lang,'settings'),'settings').row()
+  return new InlineKeyboard().text('⚙️ '+tr(lang,'settings'),'settings').row()
     .text('⭐ '+tr(lang,'donate'),'donate').text('🌐 '+tr(lang,'language'),'change_language');
 }
 function coloredKeyboard(rows:any[][]){
