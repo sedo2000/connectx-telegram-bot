@@ -78,7 +78,7 @@ if(bot){
         const target=await getUser(recipient);
         if(!target){await ctx.reply('This personal link is not active yet.');return;}
         const lang=(await getUser(ctx.from.id))?.language||'en';
-        await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+recipient).row().text('👤 '+tr(lang,'direct),'mode:direct:'+recipient)});
+        await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+recipient).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+recipient)});
         return;
       }
     }
@@ -130,7 +130,7 @@ if(bot){
       await ctx.reply('💌 '+who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{reply_markup:kb});
     }
   });
-  bot.callbackQuery(/^reply:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
     if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
@@ -141,7 +141,7 @@ if(bot){
     await ctx.answerCallbackQuery();
     await startSession(ctx,sender,true);
   });
-  bot.callbackQuery(/^block:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
     if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
@@ -151,7 +151,7 @@ if(bot){
     await supabase!.from('message_sessions').delete().eq('sender_id',sender).eq('recipient_id',ctx.from.id);
     await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','blockedOk')});
   });
-  bot.callbackQuery(/^report:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^report:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
     if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
