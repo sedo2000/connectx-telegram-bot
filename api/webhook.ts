@@ -43,7 +43,7 @@ async function configureCommands(){
 
 async function getUser(id:number) {
   if(!supabase) return null;
-  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode').eq('telegram_id',id).maybeSingle();
+  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id').eq('telegram_id',id).maybeSingle();
   if(error) console.error('getUser',error.message);
   return data;
 }
@@ -510,32 +510,32 @@ if(bot){
     }
 
     const recipient=Number(session.recipient_id);
-    if(ctx.from.id===adminId){
-      if(recipient===adminId || !(await ownsConversation(adminId,recipient))){
-        await ctx.reply('انتهت صلاحية المحادثة. اختر زر الرد مجدداً.');
-        await supabase!.from('message_sessions').delete().eq('sender_id',adminId);
-        return;
-      }
-      if(await isBlocked(recipient,adminId)){
-        await ctx.reply('لا يمكن إرسال الرد؛ المستخدم حظر استقبال الرسائل.');
-        await supabase!.from('message_sessions').delete().eq('sender_id',adminId);
+    const ownerReply=await ownsConversation(ctx.from.id,recipient);
+    if(ownerReply){
+      if(recipient===ctx.from.id || await isBlocked(recipient,ctx.from.id)){
+        await ctx.reply('لا يمكن إرسال الرد إلى هذا المستخدم.');
+        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
         return;
       }
     }else{
-      if(recipient!==adminId){
-        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
-        await ctx.reply(tr(sender.language||'ar','sendFailed'));
-        return;
-      }
-      if(await isBlocked(adminId,ctx.from.id)){
+      if(await isBlocked(recipient,ctx.from.id)){
         await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
         await ctx.reply(tr(sender.language||'ar','blocked'));
+        return;
+      }
+      const [{data:muted},{data:blocked}]=await Promise.all([
+        supabase!.from('muted_users').select('muted_id').eq('owner_id',recipient).eq('muted_id',ctx.from.id).maybeSingle(),
+        supabase!.from('blocked_users').select('blocked_id').eq('owner_id',recipient).eq('blocked_id',ctx.from.id).maybeSingle()
+      ]);
+      if(muted||blocked){
+        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
+        await ctx.reply(muted?'🔇 أنت مكتوم لدى صاحب هذا الرابط، ولن تصل استشارتك.':'🚫 لا يمكنك مراسلة صاحب هذا الرابط.');
         return;
       }
     }
 
     try{
-      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
+      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
       const type=messageType(msg);
       const anonymous=!!session.is_anonymous;
       const {error:insertError}=await supabase!.from('inbox_messages').insert({
@@ -548,12 +548,12 @@ if(bot){
       });
       if(insertError) throw insertError;
 
-      if(ctx.from.id===adminId){
-        const owner=await getUser(adminId);
-        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك Blueberry'));
-        const notice=anonymous?'💌 وصلك رد مجهول من مالك Blueberry':'💌 وصلك رد من '+identity;
-        await bot!.api.sendMessage(recipient,notice);
-        await ctx.reply('تم إرسال الرد بنجاح.');
+      if(ownerReply){
+        const owner=await getUser(ctx.from.id);
+        const identity=owner?.username?'@'+owner.username:(owner?.first_name||'صاحب الرابط');
+        const notice=anonymous?'💌 وصلك رد مجهول من صاحب الرابط':'💌 وصلك رد من '+identity;
+        await bot!.api.sendMessage(recipient,notice,{reply_markup:await donationKeyboard()});
+        await ctx.reply('تم إرسال الرد بنجاح.',{reply_markup:await donationKeyboard()});
       }else{
         const isAnon=!!session.is_anonymous;
         const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
@@ -563,7 +563,7 @@ if(bot){
           [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
         ]);
         await bot!.api.sendMessage(adminId,notice,{parse_mode:'HTML',reply_markup:keyboard});
-        await ctx.reply(tr(sender.language||'ar','sent'));
+        await ctx.reply(tr(sender.language||'ar','sent'),{reply_markup:await donationKeyboard()});
       }
     }catch(error){
       console.error('message delivery',error);
