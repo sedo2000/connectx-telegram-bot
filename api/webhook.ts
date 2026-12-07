@@ -30,23 +30,12 @@ async function configureCommands(){
   try { await bot.api.setMyName('Blueberry'); } catch(e) { console.error('setMyName',e); }
   const userCommands=[
     {command:'start',description:'بدء استخدام Blueberry'},
-    {command:'stop',description:'إنهاء جلسة الإرسال'},
-    {command:'unblock',description:'إلغاء حظر مستخدم'}
+    {command:'stop',description:'إنهاء جلسة الإرسال'}
   ];
   await bot.api.setMyCommands(userCommands as any,{scope:{type:'default'} as any});
   await bot.api.setMyCommands(userCommands as any,{scope:{type:'all_private_chats'} as any});
   if(adminId>0){
-    const adminCommands=[
-      ...userCommands,
-      {command:'admin',description:'لوحة المطور والإحصائيات'},
-      {command:'setwelcome',description:'تعديل الترحيب العام'},
-      {command:'resetwelcome',description:'إعادة الترحيب الافتراضي'},
-      {command:'reports',description:'عرض البلاغات'},
-      {command:'resolve',description:'حل بلاغ'},
-      {command:'ban',description:'حظر مستخدم'},
-      {command:'unban',description:'رفع الحظر'}
-    ];
-    await bot.api.setMyCommands(adminCommands as any,{scope:{type:'chat',chat_id:adminId} as any});
+    await bot.api.setMyCommands(userCommands as any,{scope:{type:'chat',chat_id:adminId} as any});
   }
   commandsConfigured=true;
 }
@@ -404,12 +393,12 @@ if(bot){
     const {error}=await supabase!.from('users').update({is_blocked:false}).eq('telegram_id',id);
     await ctx.reply(error?'Could not unban user.':'User '+id+' has been unbanned.');
   });
-  bot.callbackQuery(/^unblock:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^unblock:(\d+)$/,async ctx=>{
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     const id=Number(ctx.match[1]);const {error}=await supabase!.from('blocked_users').delete().eq('owner_id',adminId).eq('blocked_id',id);
     await ctx.answerCallbackQuery({text:error?'تعذر إلغاء الحظر':'تم إلغاء الحظر'});
   });
-  bot.callbackQuery(/^unmute:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^unmute:(\d+)$/,async ctx=>{
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     const id=Number(ctx.match[1]);const {error}=await supabase!.from('muted_users').delete().eq('owner_id',adminId).eq('muted_id',id);
     await ctx.answerCallbackQuery({text:error?'تعذر إلغاء الكتم':'تم إلغاء الكتم'});
@@ -442,7 +431,7 @@ if(bot){
       const pending=await supabase!.from('admin_action_sessions').select('action,expires_at').eq('admin_id',adminId).maybeSingle();
       if(pending.data && new Date(pending.data.expires_at).getTime()>Date.now()){
         const raw=String(msg.text||'').trim();const target=Number(raw);
-        if(!/^\\d+$/.test(raw)||!Number.isSafeInteger(target)||target<=0||target===adminId){await ctx.reply('أرسل رقم ID صحيحاً فقط.');return;}
+        if(!/^\d+$/.test(raw)||!Number.isSafeInteger(target)||target<=0||target===adminId){await ctx.reply('أرسل رقم ID صحيحاً فقط.');return;}
         const action=pending.data.action;let result:any;
         if(action==='block') result=await supabase!.from('blocked_users').upsert({owner_id:adminId,blocked_id:target},{onConflict:'owner_id,blocked_id'});
         if(action==='unblock') result=await supabase!.from('blocked_users').delete().eq('owner_id',adminId).eq('blocked_id',target);
