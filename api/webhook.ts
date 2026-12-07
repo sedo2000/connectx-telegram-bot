@@ -72,7 +72,7 @@ function homeKeyboard(lang:string){
   return new InlineKeyboard().text('⚙️ '+tr(lang,'settings'),'settings').row()
     .text('⭐ '+tr(lang,'donate'),'donate').text('🌐 '+tr(lang,'language'),'change_language');
 }
-function coloredKeyboard(rows:any[][]){
+function coloredKeyboard(rows:any[][]):any{
   return {inline_keyboard:rows.map(row=>row.map(b=>({text:b.text,callback_data:b.data,style:b.style||'primary'})))};
 }
 function messageType(msg:any){
