@@ -34,7 +34,7 @@ async function getUser(id:number) {
 async function saveUser(from:any,lang?:string) {
   if(!supabase || !from) return;
   const values:any={telegram_id:from.id,username:from.username||null,first_name:from.first_name||null,updated_at:new Date().toISOString()};
-  if(lang) values.language=lang;
+  if(lang){ values.language=lang; values.language_selected=true; }
   const {error}=await supabase.from('users').upsert(values,{onConflict:'telegram_id'});
   if(error) console.error('saveUser',error.message);
 }
@@ -72,18 +72,25 @@ if(bot){
     if(!ctx.from || ctx.chat.type!=='private') return;
     await saveUser(ctx.from);
     const payload=String(ctx.match||'').trim();
+    let pendingRecipient=0;
     if(payload.startsWith('u_')){
       const recipient=Number(payload.slice(2));
       if(recipient && recipient!==ctx.from.id){
         const target=await getUser(recipient);
         if(!target){await ctx.reply('This personal link is not active yet.');return;}
-        const lang=(await getUser(ctx.from.id))?.language||'en';
-        await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+recipient).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+recipient)});
-        return;
+        pendingRecipient=recipient;
       }
     }
+    if(pendingRecipient){
+      await supabase!.from('users').update({pending_recipient_id:pendingRecipient}).eq('telegram_id',ctx.from.id);
+    }
     const user=await getUser(ctx.from.id);
-    if(!user?.language){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
+    if(!user?.language_selected){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
+    if(pendingRecipient){
+      const lang=user.language||'en';
+      await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+pendingRecipient).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+pendingRecipient)});
+      return;
+    }
     await ctx.reply(tr(user.language,'welcome'),{reply_markup:homeKeyboard(user.language)});
   });
 
@@ -92,6 +99,13 @@ if(bot){
     if(!languages.some(x=>x[1]===lang)){await ctx.answerCallbackQuery({text:'Invalid language'});return;}
     await saveUser(ctx.from,lang);
     await ctx.answerCallbackQuery({text:'Saved'});
+    const {data:user}=await supabase!.from('users').select('pending_recipient_id').eq('telegram_id',ctx.from.id).maybeSingle();
+    const pending=Number(user?.pending_recipient_id||0);
+    if(pending){
+      await supabase!.from('users').update({pending_recipient_id:null}).eq('telegram_id',ctx.from.id);
+      await ctx.editMessageText(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+pending).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+pending)});
+      return;
+    }
     await ctx.editMessageText(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
   });
   bot.callbackQuery('change_language',async ctx=>{await ctx.answerCallbackQuery();await ctx.editMessageText(tr('en','choose'),{reply_markup:langKeyboard()});});
@@ -138,8 +152,17 @@ if(bot){
     if(await isBlocked(sender,ctx.from.id)){
       await ctx.answerCallbackQuery({text:'This user has blocked messages from you'});return;
     }
+    const lang=(await getUser(ctx.from.id))?.language||'en';
     await ctx.answerCallbackQuery();
-    await startSession(ctx,sender,true);
+    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'replymode:anon:'+sender).row().text('👤 '+tr(lang,'direct'),'replymode:direct:'+sender)});
+  });
+  bot.callbackQuery(/^replymode:(anon|direct):(\d+)$/,async ctx=>{
+    const sender=Number(ctx.match[2]);
+    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender)) || await isBlocked(sender,ctx.from.id)){
+      await ctx.answerCallbackQuery({text:'Conversation unavailable'});return;
+    }
+    await ctx.answerCallbackQuery();
+    await startSession(ctx,sender,ctx.match[1]==='anon');
   });
   bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
