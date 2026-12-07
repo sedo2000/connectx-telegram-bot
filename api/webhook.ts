@@ -16,10 +16,10 @@ const languages = [
 ] as const;
 
 const translations: Record<string,Record<string,string>> = {
-  ar:{welcome:'أهلاً بك في Blueberry 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم Blueberry ⭐',language:'تغيير اللغة',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك Blueberry.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في Blueberry! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
-  en:{welcome:'Welcome to Blueberry 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support Blueberry ⭐',language:'Change language',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the Blueberry owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to Blueberry! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
-  tr:{welcome:'Blueberry’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'Blueberry’i destekle ⭐',language:'Dili değiştir',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
-  ru:{welcome:'Добро пожаловать в Blueberry 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать Blueberry ⭐',language:'Изменить язык',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
+  ar:{welcome:'أهلاً بك في Blueberry 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم Blueberry ⭐',language:'تغيير اللغة',sendMode:'وضع الإرسال',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك Blueberry.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في Blueberry! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
+  en:{welcome:'Welcome to Blueberry 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support Blueberry ⭐',language:'Change language',sendMode:'Sending mode',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the Blueberry owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to Blueberry! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
+  tr:{welcome:'Blueberry’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'Blueberry’i destekle ⭐',language:'Dili değiştir',sendMode:'Gönderim modu',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
+  ru:{welcome:'Добро пожаловать в Blueberry 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать Blueberry ⭐',language:'Изменить язык',sendMode:'Режим отправки',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
 };
 const tr = (lang:string,key:string) => translations[lang]?.[key] || translations.en[key] || translations.ar[key] || key;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl,supabaseKey,{auth:{persistSession:false}}) : null;
@@ -72,7 +72,14 @@ function langKeyboard(){
 }
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
+    [{text:'✉️ '+tr(lang,'sendMode'),data:'send_mode',style:'primary'}],
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
+  ]);
+}
+function sendModeKeyboard(lang:string):any{
+  return coloredKeyboard([
+    [{text:'👤 '+tr(lang,'direct'),data:'choosemode:direct',style:'primary'}],
+    [{text:'🕶 '+tr(lang,'anonymous'),data:'choosemode:anon',style:'success'}]
   ]);
 }
 function adminKeyboard():any{
@@ -170,7 +177,7 @@ if(bot){
     const lang=user.language||'ar';
     if(ctx.from.id===adminId){await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');await showAdminPanel(ctx);return;}
     await sendWelcome(ctx,0,lang);
-    await startSession(ctx,adminId,false);
+    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
   });
 
   bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
@@ -179,10 +186,22 @@ if(bot){
     await saveUser(ctx.from,lang);
     await ctx.answerCallbackQuery({text:lang==='ar'?'تم حفظ اللغة':'Language saved'});
     await ctx.editMessageText(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
-    if(ctx.from.id!==adminId) await startSession(ctx,adminId,false);
+    if(ctx.from.id!==adminId) await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
   });
 
   bot.callbackQuery('change_language',async ctx=>{const lang=(await getUser(ctx.from.id))?.language||'en';await ctx.answerCallbackQuery();await ctx.editMessageText(tr(lang,'choose'),{reply_markup:langKeyboard()});});
+  bot.callbackQuery('send_mode',async ctx=>{
+    const lang=(await getUser(ctx.from.id))?.language||'ar';
+    await ctx.answerCallbackQuery();
+    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+  });
+  bot.callbackQuery(/^choosemode:(anon|direct)$/,async ctx=>{
+    if(ctx.from.id===adminId){await ctx.answerCallbackQuery({text:'لوحة المطور لا تستخدم وضع إرسال الرسائل'});return;}
+    const lang=(await getUser(ctx.from.id))?.language||'ar';
+    await ctx.answerCallbackQuery({text:ctx.match[1]==='anon'?'تم اختيار الإرسال المجهول':'تم اختيار إظهار هويتك'});
+    await startSession(ctx,adminId,ctx.match[1]==='anon');
+    if(ctx.match[1]==='anon') await ctx.reply('🔒 وضع الإرسال المجهول يخفي اسمك واسم المستخدم عن مستلم الرسالة في واجهة البوت. لكن تيليجرام والبوت وقاعدة البيانات قد يعالجون معرّف حسابك لأجل إيصال الرسالة والرد عليها؛ لذلك لا يعني ذلك إخفاء هويتك تقنياً عن مشغّل البوت.');
+  });
   bot.callbackQuery(/^mode:(anon|direct):(\d+)$/,async ctx=>{
     const recipient=Number(ctx.match[2]);
     if(recipient===ctx.from.id){await ctx.answerCallbackQuery({text:'Invalid recipient'});return;}
@@ -434,13 +453,14 @@ if(bot){
         await bot!.api.sendMessage(recipient,notice);
         await ctx.reply('تم إرسال الرد بنجاح.');
       }else{
+        const isAnon=!!session.is_anonymous;
         const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
-        const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\\nالنوع: '+type;
+        const notice=isAnon?'📩 رسالة جديدة من مرسل مجهول\\nالنوع: '+type:'📩 رسالة جديدة من <a href="tg://user?id='+ctx.from.id+'">'+senderName+'</a>\\nالنوع: '+type;
         const keyboard=coloredKeyboard([
           [{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],
           [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
         ]);
-        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
+        await bot!.api.sendMessage(adminId,notice,{parse_mode:'HTML',reply_markup:keyboard});
         await ctx.reply(tr(sender.language||'ar','sent'));
       }
     }catch(error){
