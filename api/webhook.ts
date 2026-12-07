@@ -1,4 +1,5 @@
 import { Bot, InlineKeyboard, webhookCallback } from 'grammy';
+import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const token = process.env.BOT_TOKEN;
@@ -43,7 +44,7 @@ async function configureCommands(){
 
 async function getUser(id:number) {
   if(!supabase) return null;
-  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id').eq('telegram_id',id).maybeSingle();
+  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id,consultation_code').eq('telegram_id',id).maybeSingle();
   if(error) console.error('getUser',error.message);
   return data;
 }
@@ -189,18 +190,30 @@ if(bot){
     if(!ctx.from||ctx.chat.type!=='private')return;
     await saveUser(ctx.from);
     const payload=String(ctx.match||'').trim();
-    const ask=payload.match(/^ask_(\d+)$/);
-    if(ask){
-      const ownerId=Number(ask[1]);
-      if(!Number.isSafeInteger(ownerId)||ownerId<=0||ownerId===ctx.from.id){await ctx.reply('هذا الرابط غير صالح.');return;}
-      await supabase!.from('users').update({pending_recipient_id:ownerId}).eq('telegram_id',ctx.from.id);
+    let referralOwner:number|null=null;
+    if(payload && /^[A-Za-z0-9_-]{8,16}$/.test(payload)){
+      const {data:owner,error}=await supabase!.from('users').select('telegram_id').eq('consultation_code',payload).maybeSingle();
+      if(!error&&owner?.telegram_id && Number(owner.telegram_id)!==ctx.from.id){
+        referralOwner=Number(owner.telegram_id);
+        await supabase!.from('users').update({pending_recipient_id:referralOwner}).eq('telegram_id',ctx.from.id);
+      }
     }
     const user=await getUser(ctx.from.id);
     if(!user?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
-    if(ctx.from.id===adminId){await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');await showAdminPanel(ctx);return;}
-    if(ask){await ctx.reply('💖 اضغط الزر لبدء الاستشارة:',{reply_markup:askLinkKeyboard(Number(ask[1]))});return;}
-    await sendWelcome(ctx,0,user.language||'ar');
-    await ctx.reply(tr(user.language||'ar','sendChoice'),{reply_markup:sendModeKeyboard(user.language||'ar')});
+    const lang=user.language||'ar';
+    if(ctx.from.id===adminId){
+      await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');
+      await showAdminPanel(ctx);
+      await ctx.reply('🫐 القائمة الرئيسية',{reply_markup:homeKeyboard(lang)});
+      return;
+    }
+    if(referralOwner){
+      await ctx.reply('💖 تريد إرسال استشارة إلى صاحب هذا الرابط؟',{reply_markup:askLinkKeyboard(referralOwner)});
+      return;
+    }
+    await sendWelcome(ctx,0,lang);
+    await ctx.reply('🫐 القائمة الرئيسية',{reply_markup:homeKeyboard(lang)});
+    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
   });
 
     bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
@@ -216,10 +229,17 @@ if(bot){
   });
   bot.callbackQuery('consult',async ctx=>{
     await ctx.answerCallbackQuery();
+    let user=await getUser(ctx.from.id);
+    let code=String(user?.consultation_code||'');
+    if(!/^[A-Za-z0-9_-]{8,16}$/.test(code)){
+      code=randomBytes(7).toString('base64url');
+      const {error}=await supabase!.from('users').update({consultation_code:code}).eq('telegram_id',ctx.from.id);
+      if(error){console.error('consultation code save failed',error.message);await ctx.reply('تعذر إنشاء الرابط الآن، حاول مرة أخرى.');return;}
+    }
     const me=await bot!.api.getMe();
-    if(!me.username){await ctx.reply('تعذر إنشاء رابطك حالياً.');return;}
-    const link='https://t.me/'+me.username+'?start=ask_'+ctx.from.id;
-    await ctx.reply('🫐 رابط شاورني الخاص بك:\n'+link+'\n\nشاركه في قناتك أو مع أصدقائك، وستصل إليك الاستشارات عبر Blueberry.',{reply_markup:new InlineKeyboard().url('📤 مشاركة الرابط','https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry'))});
+    if(!me.username){await ctx.reply('تعذر الحصول على اسم البوت حالياً.');return;}
+    const link='https://t.me/'+me.username+'?start='+code;
+    await ctx.reply('🫐 رابط شاورني الخاص بك:\\n'+link+'\\n\\nهذا رابطك الشخصي الدائم. شاركه في قناتك أو مع أصدقائك لاستقبال الاستشارات.',{reply_markup:new InlineKeyboard().url('📤 مشاركة الرابط','https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry'))});
   });
   bot.callbackQuery(/^ask:(\d+)$/,async ctx=>{
     const ownerId=Number(ctx.match[1]);
