@@ -39,6 +39,7 @@ async function configureCommands(){
       ...userCommands,
       {command:'admin',description:'لوحة المطور والإحصائيات'},
       {command:'setwelcome',description:'تعديل الترحيب العام'},
+      {command:'resetwelcome',description:'إعادة الترحيب الافتراضي'},
       {command:'reports',description:'عرض البلاغات'},
       {command:'resolve',description:'حل بلاغ'},
       {command:'ban',description:'حظر مستخدم'},
@@ -185,6 +186,11 @@ if(bot){
     const {error}=await supabase!.from('welcome_editors').upsert({user_id:ctx.from.id,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});
     if(error){await ctx.reply('تعذر بدء تعديل الترحيب.');return;}
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','welcomePrompt'));
+  });
+  bot.command('resetwelcome',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const {error}=await supabase!.from('welcome_settings').delete().eq('owner_id',0);
+    await ctx.reply(error?'تعذر إعادة الترحيب.':'تمت إعادة الترحيب الافتراضي بنجاح.');
   });
   bot.command('cancel',async ctx=>{
     if(!ctx.from)return;
