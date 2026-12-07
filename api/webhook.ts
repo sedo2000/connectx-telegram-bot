@@ -54,7 +54,7 @@ async function configureCommands(){
 
 async function getUser(id:number) {
   if(!supabase) return null;
-  const {data,error}=await supabase.from('users').select('*').eq('telegram_id',id).maybeSingle();
+  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode').eq('telegram_id',id).maybeSingle();
   if(error) console.error('getUser',error.message);
   return data;
 }
@@ -136,9 +136,10 @@ async function sendWelcome(ctx:any,ownerId:number,lang:string){
   await ctx.reply(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
 }
 async function startSession(ctx:any,recipient:number,isAnonymous:boolean){
-  await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient,is_anonymous:isAnonymous,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
+  const {error}=await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient,is_anonymous:isAnonymous,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
   const user=await getUser(ctx.from.id);
-  await ctx.reply(tr(user?.language||'en','session'));
+  if(error){console.error('startSession',error.message);await ctx.reply(tr(user?.language||'ar','sendFailed'));return;}
+  await ctx.reply(tr(user?.language||'ar','session'));
 }
 if(bot){
   bot.command('start',async ctx=>{
@@ -369,8 +370,8 @@ if(bot){
       return;
     }
     if(msg.text?.startsWith('/')) return;
-    await saveUser(ctx.from);
-    const sender=await getUser(ctx.from.id);
+    let sender=await getUser(ctx.from.id);
+    if(!sender){await saveUser(ctx.from);sender=await getUser(ctx.from.id);}
     if(!sender?.language_selected){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
     const {data:session}=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
     if(!session || new Date(session.expires_at).getTime()<Date.now()){
