@@ -666,40 +666,33 @@ if(bot){
     }
 
     try{
-      let copied:any;
-      if(ownerReply){
-        copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
-      }else{
-        copied={message_id:0};
-      }
       const type=messageType(msg);
       const anonymous=!!session.is_anonymous;
-      const {error:insertError}=await supabase!.from('inbox_messages').insert({
-        sender_id:ctx.from.id,
-        recipient_id:recipient,
-        telegram_message_id:ownerReply?copied.message_id:msg.message_id,
-        content_type:type,
-        is_anonymous:anonymous,
-        status:'delivered'
-      });
-      if(insertError) throw insertError;
-
       if(ownerReply){
+        const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
+        const {error:insertError}=await supabase!.from('inbox_messages').insert({
+          sender_id:ctx.from.id,recipient_id:recipient,telegram_message_id:copied.message_id,
+          content_type:type,is_anonymous:anonymous,status:'delivered'
+        });
+        if(insertError) throw insertError;
         const owner=await getUser(ctx.from.id);
         const identity=owner?.username?'@'+owner.username:(owner?.first_name||'صاحب الرابط');
         const notice=anonymous?'💌 وصلك رد مجهول من صاحب الرابط':'💌 وصلك رد من '+identity;
         await bot!.api.sendMessage(recipient,notice,{reply_markup:await donationKeyboard()});
         await ctx.reply('تم إرسال الرد بنجاح.',{reply_markup:await donationKeyboard()});
       }else{
-        const isAnon=!!session.is_anonymous;
-        const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
         const notice='💮 وصلت لك رسالة جديدة\\n\\n💖 المحتوى\\n↓↓↓';
         const keyboard=coloredKeyboard([
           [{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],
           [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
         ]);
-        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
-        await bot!.api.copyMessage(adminId,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
+        await bot!.api.sendMessage(recipient,notice,{reply_markup:keyboard});
+        const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
+        const {error:insertError}=await supabase!.from('inbox_messages').insert({
+          sender_id:ctx.from.id,recipient_id:recipient,telegram_message_id:copied.message_id,
+          content_type:type,is_anonymous:anonymous,status:'delivered'
+        });
+        if(insertError) throw insertError;
         await ctx.reply(tr(sender.language||'ar','sent'),{reply_markup:await donationKeyboard()});
       }
     }catch(error){
