@@ -16,8 +16,8 @@ const languages = [
 ] as const;
 
 const translations: Record<string,Record<string,string>> = {
-  ar:{welcome:'أهلاً بك في ConnectX 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'ملفي ورابطي',settings:'الإعدادات',donate:'ادعم ConnectX ⭐',language:'تغيير اللغة',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'حتى ترسل رسالة، افتح الرابط الشخصي للشخص الذي تريد مراسلته أولاً.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في ConnectX! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
-  en:{welcome:'Welcome to ConnectX 👋',choose:'Choose your language:',inbox:'My inbox',profile:'My profile & link',settings:'Settings',donate:'Support ConnectX ⭐',language:'Change language',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'To send a message, first open the personal ConnectX link of the person you want to contact.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to ConnectX! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
+  ar:{welcome:'أهلاً بك في ConnectX 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم ConnectX ⭐',language:'تغيير اللغة',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك ConnectX.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في ConnectX! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
+  en:{welcome:'Welcome to ConnectX 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support ConnectX ⭐',language:'Change language',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the ConnectX owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to ConnectX! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
   tr:{welcome:'ConnectX’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'ConnectX’i destekle ⭐',language:'Dili değiştir',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
   ru:{welcome:'Добро пожаловать в ConnectX 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать ConnectX ⭐',language:'Изменить язык',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
 };
@@ -71,9 +71,11 @@ function langKeyboard(){
   return kb;
 }
 function homeKeyboard(lang:string){
-  return new InlineKeyboard().text('📥 '+tr(lang,'inbox'),'inbox').text('👤 '+tr(lang,'profile'),'profile').row()
-    .text('⚙️ '+tr(lang,'settings'),'settings').text('⭐ '+tr(lang,'donate'),'donate').row()
-    .text('🌐 '+tr(lang,'language'),'change_language');
+  return new InlineKeyboard().text('📥 '+tr(lang,'inbox'),'inbox').text('⚙️ '+tr(lang,'settings'),'settings').row()
+    .text('⭐ '+tr(lang,'donate'),'donate').text('🌐 '+tr(lang,'language'),'change_language');
+}
+function coloredKeyboard(rows:any[][]){
+  return {inline_keyboard:rows.map(row=>row.map(b=>({text:b.text,callback_data:b.data,style:b.style||'primary'})))};
 }
 function messageType(msg:any){
   const keys=['text','photo','video','video_note','voice','audio','document','sticker','animation','paid_media','contact','location','venue','poll','dice','game','story','checklist','invoice','successful_payment','users_shared','chat_shared','web_app_data'];
@@ -145,44 +147,23 @@ if(bot){
   bot.command('start',async ctx=>{
     if(!ctx.from || ctx.chat.type!=='private') return;
     await saveUser(ctx.from);
-    const payload=String(ctx.match||'').trim();
-    let pendingRecipient=0;
-    if(payload.startsWith('u_')){
-      const recipient=Number(payload.slice(2));
-      if(recipient && recipient!==ctx.from.id){
-        const target=await getUser(recipient);
-        if(!target){await ctx.reply('This personal link is not active yet.');return;}
-        pendingRecipient=recipient;
-      }
-    }
-    if(pendingRecipient){
-      await supabase!.from('users').update({pending_recipient_id:pendingRecipient}).eq('telegram_id',ctx.from.id);
-    }
     const user=await getUser(ctx.from.id);
-    if(!user?.language_selected){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
-    if(pendingRecipient){
-      const lang=user.language||'en';
-      await sendWelcome(ctx,pendingRecipient,lang);
-      await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+pendingRecipient).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+pendingRecipient)});
-      return;
-    }
-    await sendWelcome(ctx,ctx.from.id,user.language||'en');
+    if(!user?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
+    const lang=user.language||'ar';
+    await sendWelcome(ctx,0,lang);
+    if(ctx.from.id!==adminId) await startSession(ctx,adminId,false);
+    else await ctx.reply('🛡 لوحة المطور: /admin');
   });
 
   bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
     const lang=ctx.match[1];
-    if(!languages.some(x=>x[1]===lang)){await ctx.answerCallbackQuery({text:'Invalid language'});return;}
+    if(!languages.some(x=>x[1]===lang)){await ctx.answerCallbackQuery({text:'لغة غير صالحة'});return;}
     await saveUser(ctx.from,lang);
-    await ctx.answerCallbackQuery({text:'Saved'});
-    const {data:user}=await supabase!.from('users').select('pending_recipient_id').eq('telegram_id',ctx.from.id).maybeSingle();
-    const pending=Number(user?.pending_recipient_id||0);
-    if(pending){
-      await supabase!.from('users').update({pending_recipient_id:null}).eq('telegram_id',ctx.from.id);
-      await ctx.editMessageText(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'mode:anon:'+pending).row().text('👤 '+tr(lang,'direct'),'mode:direct:'+pending)});
-      return;
-    }
+    await ctx.answerCallbackQuery({text:lang==='ar'?'تم حفظ اللغة':'Language saved'});
     await ctx.editMessageText(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
+    if(ctx.from.id!==adminId) await startSession(ctx,adminId,false);
   });
+
   bot.callbackQuery('change_language',async ctx=>{const lang=(await getUser(ctx.from.id))?.language||'en';await ctx.answerCallbackQuery();await ctx.editMessageText(tr(lang,'choose'),{reply_markup:langKeyboard()});});
   bot.callbackQuery(/^mode:(anon|direct):(\d+)$/,async ctx=>{
     const recipient=Number(ctx.match[2]);
@@ -190,12 +171,6 @@ if(bot){
     if(await isBlocked(recipient,ctx.from.id)){await ctx.answerCallbackQuery({text:'You cannot message this user'});return;}
     await ctx.answerCallbackQuery();
     await startSession(ctx,recipient,ctx.match[1]==='anon');
-  });
-  bot.callbackQuery('profile',async ctx=>{
-    const me=await bot.api.getMe();const user=await getUser(ctx.from.id);const lang=user?.language||'en';
-    const link='https://t.me/'+me.username+'?start=u_'+ctx.from.id;
-    await ctx.answerCallbackQuery();
-    await ctx.reply(tr(lang,'link')+'\n'+link,{reply_markup:new InlineKeyboard().url('Share link','https://t.me/share/url?url='+encodeURIComponent(link)).row().text('⬅️ '+tr(lang,'menu'),'home')});
   });
   bot.callbackQuery('home',async ctx=>{
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
@@ -210,18 +185,6 @@ if(bot){
     const {error}=await supabase!.from('welcome_editors').upsert({user_id:ctx.from.id,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});
     if(error){await ctx.reply('تعذر بدء تعديل الترحيب.');return;}
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','welcomePrompt'));
-  });
-  bot.command('mywelcome',async ctx=>{
-    if(!ctx.from || ctx.chat.type!=='private') return;
-    const {error}=await supabase!.from('welcome_editors').upsert({user_id:ctx.from.id,owner_id:ctx.from.id,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});
-    if(error){await ctx.reply('تعذر بدء تعديل الترحيب.');return;}
-    await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','welcomePrompt'));
-  });
-  bot.command('resetwelcome',async ctx=>{
-    if(!ctx.from || ctx.chat.type!=='private') return;
-    const owner=ctx.from.id===adminId?0:ctx.from.id;
-    const {error}=await supabase!.from('welcome_settings').delete().eq('owner_id',owner);
-    await ctx.reply(error?'تعذر إعادة الترحيب.':tr((await getUser(ctx.from.id))?.language||'ar','welcomeReset'));
   });
   bot.command('cancel',async ctx=>{
     if(!ctx.from)return;
@@ -244,7 +207,7 @@ if(bot){
   });
   bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
+    if(ctx.from.id!==adminId || !sender || sender===ctx.from.id || !(await ownsConversation(adminId,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
     }
     if(await isBlocked(sender,ctx.from.id)){
@@ -252,13 +215,14 @@ if(bot){
     }
     const lang=(await getUser(ctx.from.id))?.language||'en';
     await ctx.answerCallbackQuery();
-    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:new InlineKeyboard().text('🕶 '+tr(lang,'anonymous'),'replymode:anon:'+sender).row().text('👤 '+tr(lang,'direct'),'replymode:direct:'+sender)});
+    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:coloredKeyboard([[{text:'🕶 إرسال مجهول',data:'replymode:anon:'+sender,style:'success'}],[{text:'👤 إظهار هويتي',data:'replymode:direct:'+sender,style:'primary'}]])});
   });
   bot.callbackQuery(/^replymode:(anon|direct):(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[2]);
-    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender)) || await isBlocked(sender,ctx.from.id)){
+    if(ctx.from.id!==adminId || !sender || sender===ctx.from.id || !(await ownsConversation(adminId,sender)) || await isBlocked(sender,adminId)){
       await ctx.answerCallbackQuery({text:'Conversation unavailable'});return;
     }
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     await ctx.answerCallbackQuery();
     await startSession(ctx,sender,ctx.match[1]==='anon');
   });
@@ -360,7 +324,8 @@ if(bot){
     if(!ctx.from || ctx.chat.type!=='private') return;
     const msg:any=ctx.message;
     if(msg.successful_payment || msg.invoice || msg.web_app_data) return;
-    const {data:editor}=await supabase!.from('welcome_editors').select('owner_id,expires_at').eq('user_id',ctx.from.id).maybeSingle();
+    const editorResult=await supabase!.from('welcome_editors').select('owner_id,expires_at').eq('user_id',ctx.from.id).maybeSingle();
+    const editor=editorResult.data;
     if(editor && new Date(editor.expires_at).getTime()>Date.now()){
       try{
         await saveWelcome(Number(editor.owner_id),msg);
@@ -372,40 +337,42 @@ if(bot){
     if(msg.text?.startsWith('/')) return;
     let sender=await getUser(ctx.from.id);
     if(!sender){await saveUser(ctx.from);sender=await getUser(ctx.from.id);}
-    if(!sender?.language_selected){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
-    const {data:session}=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
-    if(!session || new Date(session.expires_at).getTime()<Date.now()){
-      if(session) await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
-      const lang=sender.language||'ar';
-      await ctx.reply(tr(lang,'noSession'),{reply_markup:homeKeyboard(lang)});
+    if(!sender?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
+    if(ctx.from.id===adminId){
+      await ctx.reply('لا توجد محادثة رد نشطة. استخدم زر «رد» من إشعار رسالة واردة.');
       return;
     }
+    let sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
+    let session=sessionResult.data;
+    if(!session || new Date(session.expires_at).getTime()<Date.now()){
+      await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
+      session={sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()};
+    }
     const recipient=Number(session.recipient_id);
+    if(recipient!==adminId){await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
     if(await isBlocked(recipient,ctx.from.id)){
       await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
-      await ctx.reply(tr(sender.language,'blocked'));return;
+      await ctx.reply(tr(sender.language||'ar','blocked'));return;
     }
     try{
-      const copied=await bot.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
+      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
       const type=messageType(msg);
       const {error:insertError}=await supabase!.from('inbox_messages').insert({
-        sender_id:ctx.from.id,recipient_id:recipient,telegram_message_id:copied.message_id,
-        content_type:type,is_anonymous:!!session.is_anonymous,status:'delivered'
+        sender_id:ctx.from.id,recipient_id:adminId,telegram_message_id:copied.message_id,
+        content_type:type,is_anonymous:false,status:'delivered'
       });
-      if(insertError) console.error('inbox insert',insertError.message);
-      const recipientUser=await getUser(recipient);
-      const recipientLang=recipientUser?.language||'ar';
-      const keyboard=new InlineKeyboard().text('↩️ '+tr(recipientLang,'reply'),'reply:'+ctx.from.id)
-        .text('🚫 '+tr(recipientLang,'block'),'block:'+ctx.from.id).row()
-        .text('⚠️ '+tr(recipientLang,'report'),'report:'+ctx.from.id);
-      const who=session.is_anonymous?'🕶 '+(recipientLang==='ar'?'رسالة مجهولة':'Anonymous message'):'👤 '+(recipientLang==='ar'?'رسالة من ':'Message from ')+(ctx.from.username?'@'+ctx.from.username:ctx.from.first_name||'Telegram user');
-      await bot.api.sendMessage(recipient,'💌 '+who,{reply_markup:keyboard});
-      await ctx.reply(tr(sender.language,'sent'));
+      if(insertError) throw insertError;
+      const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
+      const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\nالنوع: '+type;
+      const keyboard=coloredKeyboard([[{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],[{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]]);
+      await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
+      await ctx.reply(tr(sender.language||'ar','sent'));
     }catch(error){
       console.error('message delivery',error);
-      await ctx.reply(tr(sender.language,'blocked'));
+      await ctx.reply(tr(sender.language||'ar','sendFailed'));
     }
   });
+
   bot.catch(err=>console.error('ConnectX bot error',err));
 }
 
