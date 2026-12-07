@@ -223,7 +223,6 @@ if(bot){
     if(ctx.from.id!==adminId || !sender || sender===ctx.from.id || !(await ownsConversation(adminId,sender)) || await isBlocked(sender,adminId)){
       await ctx.answerCallbackQuery({text:'Conversation unavailable'});return;
     }
-    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     await ctx.answerCallbackQuery();
     await startSession(ctx,sender,ctx.match[1]==='anon');
   });
