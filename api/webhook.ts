@@ -103,7 +103,7 @@ if (bot) {
     await ctx.answerCallbackQuery();
     await ctx.reply('⚙️ '+t(lang,'settings'),{reply_markup:new InlineKeyboard().text('🌐 '+t(lang,'language'),'change_language').row().text('⬅️ Menu','home')});
   });
-  bot.callbackQuery('inbox',async ctx=>{
+  bot.callbackQuery(/^reply:(\\d+)$/,async ctx=>{\n    if(!supabase) return ctx.answerCallbackQuery({text:'Storage is unavailable'});\n    const recipient=Number(ctx.match[1]);\n    await supabase.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient},{onConflict:'sender_id'});\n    await ctx.answerCallbackQuery({text:'Reply mode enabled'});\n    await ctx.reply('Send your reply now. Use /stop to finish.');\n  });\n  bot.command('stop',async ctx=>{\n    await supabase?.from('message_sessions').delete().eq('sender_id',ctx.from.id);\n    await ctx.reply('Message session ended.');\n  });\n  bot.callbackQuery('inbox',async ctx=>{
     const user=await getUser(ctx.from.id); const lang=user?.language||'en';
     await ctx.answerCallbackQuery();
     await ctx.reply('📥 Inbox is ready. New messages will appear here.');
