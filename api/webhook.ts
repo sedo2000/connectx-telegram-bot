@@ -419,7 +419,7 @@ export default async function handler(req:any,res:any){
   if(!supabase) return respond(500,{ok:false,error:'Supabase environment variables are not configured'});
   if(!secret || req.headers['x-telegram-bot-api-secret-token']!==secret) return respond(401,{ok:false,error:'Unauthorized webhook'});
   try{
-    await configureCommands();
+    try{await configureCommands();}catch(commandError){console.error('Telegram command menu setup failed',commandError);}
     const callback=webhookCallback(bot,'https');
     await callback(req,res);
   }catch(error){
