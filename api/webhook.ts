@@ -137,6 +137,7 @@ if(bot){
     await ctx.answerCallbackQuery();
     await ctx.reply('⚙️ '+tr(lang,'settings')+'\\nManage who can contact you and review your blocked users.',{reply_markup:new InlineKeyboard().text('🚫 Blocked users','listblocked').row().text('⬅️ '+tr(lang,'menu'),'home')});
   });  bot.callbackQuery('inbox',async ctx=>{
+    if(!ctx.chat || ctx.chat.type!=='private'){await ctx.answerCallbackQuery({text:'Open your inbox in a private chat'});return;}
     const lang=(await getUser(ctx.from.id))?.language||'en';
     const {data,error}=await supabase!.from('inbox_messages').select('id,sender_id,telegram_message_id,content_type,created_at,is_anonymous').eq('recipient_id',ctx.from.id).order('created_at',{ascending:false}).limit(10);
     await ctx.answerCallbackQuery();
@@ -146,7 +147,7 @@ if(bot){
       const sender=Number(item.sender_id);
       const who=item.is_anonymous?'Anonymous sender':'User '+sender;
       try{
-        await bot.api.copyMessage(ctx.chat.id,ctx.chat.id,Number(item.telegram_message_id));
+        await bot.api.copyMessage(ctx.from.id,ctx.from.id,Number(item.telegram_message_id));
       }catch(error){
         console.error('inbox message replay',error);
       }
