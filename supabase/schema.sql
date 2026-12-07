@@ -140,3 +140,8 @@ create table if not exists public.admin_content_sessions (
 );
 alter table public.blueberry_questions enable row level security;
 alter table public.admin_content_sessions enable row level security;
+
+-- Personal anonymous confession deep links
+alter table public.users add column if not exists confession_code text;
+alter table public.users add column if not exists pending_confession boolean not null default false;
+create unique index if not exists users_confession_code_unique on public.users(confession_code) where confession_code is not null;
