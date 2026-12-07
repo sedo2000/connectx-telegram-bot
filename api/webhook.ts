@@ -130,21 +130,36 @@ if(bot){
       await ctx.reply('💌 '+who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{reply_markup:kb});
     }
   });
-  bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
+  bot.callbackQuery(/^reply:(\\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
+    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
+      await ctx.answerCallbackQuery({text:'Message not found'});return;
+    }
+    if(await isBlocked(sender,ctx.from.id)){
+      await ctx.answerCallbackQuery({text:'This user has blocked messages from you'});return;
+    }
     await ctx.answerCallbackQuery();
     await startSession(ctx,sender,true);
   });
-  bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
+  bot.callbackQuery(/^block:(\\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    await supabase!.from('blocked_users').upsert({owner_id:ctx.from.id,blocked_id:sender},{onConflict:'owner_id,blocked_id'});
+    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
+      await ctx.answerCallbackQuery({text:'Message not found'});return;
+    }
+    const {error}=await supabase!.from('blocked_users').upsert({owner_id:ctx.from.id,blocked_id:sender},{onConflict:'owner_id,blocked_id'});
+    if(error){console.error('block user',error.message);await ctx.answerCallbackQuery({text:'Could not block this user'});return;}
+    await supabase!.from('message_sessions').delete().eq('sender_id',sender).eq('recipient_id',ctx.from.id);
     await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','blockedOk')});
   });
-  bot.callbackQuery(/^report:(\d+)$/,async ctx=>{
+  bot.callbackQuery(/^report:(\\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    await supabase!.from('message_reports').insert({reporter_id:ctx.from.id,reported_id:sender,reason:'Reported from inbox'});
+    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
+      await ctx.answerCallbackQuery({text:'Message not found'});return;
+    }
+    const {error}=await supabase!.from('message_reports').insert({reporter_id:ctx.from.id,reported_id:sender,reason:'Reported from inbox',status:'open'});
+    if(error){console.error('report user',error.message);await ctx.answerCallbackQuery({text:'Could not send report'});return;}
     await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','reportOk')});
-    if(adminId) await bot.api.sendMessage(adminId,'⚠️ ConnectX report\nReporter: '+ctx.from.id+'\nReported user: '+sender);
+    if(adminId) await bot.api.sendMessage(adminId,'⚠️ ConnectX report\\nReporter: '+ctx.from.id+'\\nReported user: '+sender);
   });
   bot.command('stop',async ctx=>{
     await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
