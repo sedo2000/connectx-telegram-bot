@@ -72,7 +72,6 @@ function langKeyboard(){
 }
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
-    [{text:'✉️ '+tr(lang,'sendMode'),data:'send_mode',style:'primary'}],
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
   ]);
 }
@@ -85,9 +84,14 @@ function sendModeKeyboard(lang:string):any{
 function adminKeyboard():any{
   return coloredKeyboard([
     [{text:'📊 الإحصائيات',data:'admin:stats',style:'primary'},{text:'📥 الرسائل',data:'admin:inbox',style:'primary'}],
-    [{text:'⚠️ البلاغات',data:'admin:reports',style:'danger'},{text:'👥 المستخدمون',data:'admin:users',style:'primary'}],
+    [{text:'👥 المستخدمون',data:'admin:users',style:'primary'},{text:'⚠️ البلاغات',data:'admin:reports',style:'danger'}],
+    [{text:'🚫 المحظورون',data:'admin:blocked',style:'danger'},{text:'🔇 المكتومون',data:'admin:muted',style:'danger'}],
+    [{text:'⛔ حظر مستخدم',data:'admin:block',style:'danger'},{text:'🔊 إلغاء حظر',data:'admin:unblock',style:'success'}],
+    [{text:'🔇 كتم مستخدم',data:'admin:mute',style:'danger'},{text:'🔔 إلغاء كتم',data:'admin:unmute',style:'success'}],
+    [{text:'🧹 مسح قائمة المحظورين',data:'admin:clearblocked',style:'danger'}],
+    [{text:'🧹 مسح قائمة المكتومين',data:'admin:clearmuted',style:'danger'}],
     [{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الترحيب',data:'admin:resetwelcome',style:'danger'}],
-    [{text:'⚙️ الإعدادات',data:'admin:settings',style:'primary'}]
+    [{text:'⚙️ أقسام الإعدادات',data:'admin:settings',style:'primary'}]
   ]);
 }
 async function showAdminPanel(ctx:any){
