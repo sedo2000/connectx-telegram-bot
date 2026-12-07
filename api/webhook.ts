@@ -55,10 +55,13 @@ async function saveUser(from:any,lang?:string) {
   const {error}=await supabase.from('users').upsert(values,{onConflict:'telegram_id'});
   if(error) console.error('saveUser',error.message);
 }
-function langKeyboard(){
-  const kb=new InlineKeyboard();
-  languages.forEach(([label,code],i)=>{kb.text(label,'lang:'+code);if(i%2===1)kb.row();});
-  return kb;
+function langKeyboard():any{
+  const rows:any[][]=[];
+  languages.forEach(([label,code],i)=>{
+    if(i%2===0) rows.push([]);
+    rows[rows.length-1].push({text:label,data:'lang:'+code,style:'primary'});
+  });
+  return coloredKeyboard(rows);
 }
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
@@ -66,14 +69,14 @@ function homeKeyboard(lang:string):any{
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
   ]);
 }
-function askLinkKeyboard(ownerId:number){return new InlineKeyboard().text('🫐 شاورني','ask:'+ownerId);}
+function askLinkKeyboard(ownerId:number){return coloredKeyboard([[{text:'🫐 شاورني',data:'ask:'+ownerId,style:'success'}]]);}
 let donationLinkCache:string|null=null;
 async function getDonationLink():Promise<string>{
   if(donationLinkCache)return donationLinkCache;
   donationLinkCache=await bot!.api.createInvoiceLink('ادعم Blueberry','تبرع اختياري لدعم استمرار بوت Blueberry','blueberry-support','', 'XTR',[{label:'دعم Blueberry',amount:10}]);
   return donationLinkCache;
 }
-async function donationKeyboard(){return new InlineKeyboard().url('تبرع لبوت Blueberry ⭐',await getDonationLink());}
+async function donationKeyboard(){return coloredKeyboard([[{text:'تبرع لبوت Blueberry ⭐',url:await getDonationLink(),style:'success'}]]);}
 function sendModeKeyboard(lang:string):any{
   return coloredKeyboard([
     [{text:'👤 '+tr(lang,'direct'),data:'choosemode:direct',style:'primary'}],
@@ -103,7 +106,14 @@ async function showAdminPanel(ctx:any){
   await ctx.reply('🫐 لوحة مطور Blueberry\\n\\n👥 المستخدمون: '+(u.count??0)+'\\n✉️ الرسائل المستلمة: '+(m.count??0)+'\\n⚠️ البلاغات المفتوحة: '+(r.count??0)+'\\n🚫 المحظورون: '+(b.count??0),{reply_markup:adminKeyboard()});
 }
 function coloredKeyboard(rows:any[][]):any{
-  return {inline_keyboard:rows.map(row=>row.map(b=>({text:b.text,callback_data:b.data,style:b.style||'primary'})))};
+  return {inline_keyboard:rows.map(row=>row.map(b=>{
+    const button:any={text:b.text,style:b.style||'primary'};
+    if(b.data!==undefined) button.callback_data=b.data;
+    if(b.url!==undefined) button.url=b.url;
+    if(b.copy_text!==undefined) button.copy_text=b.copy_text;
+    if(b.web_app!==undefined) button.web_app=b.web_app;
+    return button;
+  }))};
 }
 function messageType(msg:any){
   const keys=['text','photo','video','video_note','voice','audio','document','sticker','animation','paid_media','contact','location','venue','poll','dice','game','story','checklist','invoice','successful_payment','users_shared','chat_shared','web_app_data'];
@@ -246,11 +256,11 @@ if(bot){
     if(!me.username){await ctx.reply('تعذر الحصول على اسم البوت حالياً.');return;}
     const link='https://t.me/'+me.username+'?start='+code;
     const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry');
-    const keyboard:any={inline_keyboard:[
-      [{text:'📋 نسخ الرابط',copy_text:{text:link}}],
-      [{text:'📤 مشاركة الرابط',url:share}],
-      [{text:'🔄 عرض رابط شاورني',callback_data:'consult:create'}]
-    ]};
+    const keyboard:any=coloredKeyboard([
+      [{text:'📋 نسخ الرابط',copy_text:{text:link},style:'success'}],
+      [{text:'📤 مشاركة الرابط',url:share,style:'primary'}],
+      [{text:'🔄 عرض رابط شاورني',data:'consult:create',style:'primary'}]
+    ]);
     await ctx.reply('💖 تم إنشاء رابطك الشخصي بنجاح!\\nاستخدم زر «نسخ الرابط» أو «مشاركة الرابط» لنشره.\\n\\nرابطك محفوظ ويمكنك العودة إلى هذا القسم في أي وقت.',{reply_markup:keyboard});
   });
   bot.callbackQuery(/^ask:(\d+)$/,async ctx=>{
@@ -291,7 +301,7 @@ if(bot){
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'هذه الإعدادات للمطور فقط'});return;}
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
     await ctx.answerCallbackQuery();
-    await ctx.reply('⚙️ '+tr(lang,'settings')+'\\n'+tr(lang,'settingsHint'),{reply_markup:new InlineKeyboard().text('🚫 '+tr(lang,'blockedList'),'listblocked').row().text('⬅️ '+tr(lang,'menu'),'home')});
+    await ctx.reply('⚙️ '+tr(lang,'settings')+'\\n'+tr(lang,'settingsHint'),{reply_markup:coloredKeyboard([[{text:'🚫 '+tr(lang,'blockedList'),data:'listblocked',style:'danger'}],[{text:'⬅️ '+tr(lang,'menu'),data:'home',style:'primary'}]])});
   });  bot.command('setwelcome',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {error}=await supabase!.from('welcome_editors').upsert({user_id:ctx.from.id,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});
@@ -460,7 +470,7 @@ if(bot){
     const {data,error}=await supabase!.from('blocked_users').select('blocked_id').eq('owner_id',ctx.from.id).order('created_at',{ascending:false}).limit(20);
     await ctx.answerCallbackQuery();
     if(error||!data?.length){await ctx.reply('Your blocked list is empty.');return;}
-    for(const item of data) await ctx.reply('Blocked user: '+item.blocked_id,{reply_markup:new InlineKeyboard().text('Unblock','unblock:'+item.blocked_id)});
+    for(const item of data) await ctx.reply('Blocked user: '+item.blocked_id,{reply_markup:coloredKeyboard([[{text:'🔓 إلغاء الحظر',data:'unblock:'+item.blocked_id,style:'success'}]])});
   });
   bot.callbackQuery(/^unblock:(\d+)$/,async ctx=>{
     const id=Number(ctx.match[1]);
