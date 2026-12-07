@@ -6,6 +6,8 @@ create table if not exists public.users (
   language text not null default 'en',
   privacy_mode text not null default 'anonymous' check (privacy_mode in ('anonymous','direct')),
   is_blocked boolean not null default false,
+  language_selected boolean not null default false,
+  pending_recipient_id bigint,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -14,6 +16,8 @@ alter table public.users add column if not exists first_name text;
 alter table public.users add column if not exists language text not null default 'en';
 alter table public.users add column if not exists privacy_mode text not null default 'anonymous';
 alter table public.users add column if not exists is_blocked boolean not null default false;
+alter table public.users add column if not exists language_selected boolean not null default false;
+alter table public.users add column if not exists pending_recipient_id bigint;
 alter table public.users add column if not exists created_at timestamptz not null default now();
 alter table public.users add column if not exists updated_at timestamptz not null default now();
 
