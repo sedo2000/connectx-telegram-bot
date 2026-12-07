@@ -25,6 +25,26 @@ const translations: Record<string,Record<string,string>> = {
 const tr = (lang:string,key:string) => translations[lang]?.[key] || translations.en[key] || translations.ar[key] || key;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl,supabaseKey,{auth:{persistSession:false}}) : null;
 const bot = token ? new Bot(token) : null;
+// Track bot-sent messages and remove them after 24 hours to keep chats tidy.
+if(bot){
+  bot.api.config.use(async(prev,method,payload,signal)=>{
+    const result:any=await prev(method,payload,signal);
+    if(method.startsWith('send') || method==='copyMessage'){
+      const messageId=Number(result?.message_id);
+      const chatId=Number(result?.chat?.id ?? (payload as any)?.chat_id);
+      if(messageId>0 && Number.isSafeInteger(chatId) && supabase){
+        try{
+          const {error}=await supabase.from('message_cleanup_jobs').upsert({
+            chat_id:chatId,message_id:messageId,
+            delete_after:new Date(Date.now()+24*60*60*1000).toISOString()
+          },{onConflict:'chat_id,message_id'});
+          if(error) console.error('queue message cleanup',error.message);
+        }catch(error){console.error('queue message cleanup',error);}
+      }
+    }
+    return result;
+  });
+}
 let commandsConfigured=false;
 async function configureCommands(){
   if(commandsConfigured || !bot) return;
