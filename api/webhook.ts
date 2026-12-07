@@ -68,9 +68,11 @@ function langKeyboard(){
   languages.forEach(([label,code],i)=>{kb.text(label,'lang:'+code);if(i%2===1)kb.row();});
   return kb;
 }
-function homeKeyboard(lang:string){
-  return new InlineKeyboard().text('⚙️ '+tr(lang,'settings'),'settings').row()
-    .text('⭐ '+tr(lang,'donate'),'donate').text('🌐 '+tr(lang,'language'),'change_language');
+function homeKeyboard(lang:string):any{
+  return coloredKeyboard([
+    [{text:'⚙️ '+tr(lang,'settings'),data:'settings',style:'primary'}],
+    [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
+  ]);
 }
 function coloredKeyboard(rows:any[][]):any{
   return {inline_keyboard:rows.map(row=>row.map(b=>({text:b.text,callback_data:b.data,style:b.style||'primary'})))};
@@ -190,6 +192,7 @@ if(bot){
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','stopped'));
   });
   bot.callbackQuery('inbox',async ctx=>{
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     if(!ctx.chat || ctx.chat.type!=='private'){await ctx.answerCallbackQuery({text:'Open your inbox in a private chat'});return;}
     const lang=(await getUser(ctx.from.id))?.language||'en';
     const {data,error}=await supabase!.from('inbox_messages').select('id,sender_id,telegram_message_id,content_type,created_at,is_anonymous').eq('recipient_id',ctx.from.id).order('created_at',{ascending:false}).limit(10);
