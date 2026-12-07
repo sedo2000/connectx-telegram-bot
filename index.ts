@@ -11,6 +11,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (pathname === '/api/webhook') {
     return webhookHandler(req, res);
   }
+  if (pathname === '/api/activate') {
+    const activate = (await import('./api/activate')).default;
+    return activate(req, res);
+  }
   res.statusCode = 404;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify({ ok: false, error: 'Not found' }));
