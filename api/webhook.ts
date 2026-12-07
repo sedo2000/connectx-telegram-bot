@@ -24,6 +24,32 @@ const translations: Record<string,Record<string,string>> = {
 const tr = (lang:string,key:string) => translations[lang]?.[key] || translations.en[key] || translations.ar[key] || key;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl,supabaseKey,{auth:{persistSession:false}}) : null;
 const bot = token ? new Bot(token) : null;
+let commandsConfigured=false;
+async function configureCommands(){
+  if(commandsConfigured || !bot) return;
+  const userCommands=[
+    {command:'start',description:'بدء استخدام ConnectX'},
+    {command:'stop',description:'إنهاء جلسة الإرسال'},
+    {command:'mywelcome',description:'تخصيص ترحيب رابطك الشخصي'},
+    {command:'resetwelcome',description:'إعادة الترحيب الافتراضي'},
+    {command:'unblock',description:'إلغاء حظر مستخدم'}
+  ];
+  await bot.api.setMyCommands(userCommands as any,{scope:{type:'default'} as any});
+  if(adminId>0){
+    const adminCommands=[
+      ...userCommands,
+      {command:'admin',description:'لوحة المطور والإحصائيات'},
+      {command:'setwelcome',description:'تعديل الترحيب العام'},
+      {command:'reports',description:'عرض البلاغات'},
+      {command:'resolve',description:'حل بلاغ'},
+      {command:'ban',description:'حظر مستخدم'},
+      {command:'unban',description:'رفع الحظر'}
+    ];
+    await bot.api.setMyCommands(adminCommands as any,{scope:{type:'chat',chat_id:adminId} as any});
+  }
+  commandsConfigured=true;
+}
+
 
 async function getUser(id:number) {
   if(!supabase) return null;
@@ -284,9 +310,8 @@ if(bot){
       supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
       supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
     ]);
-    await ctx.reply('🛡 ConnectX Admin Panel\nUsers: '+(u.count??0)+'\nDelivered messages: '+(m.count??0)+'\nOpen reports: '+(r.count??0)+'\nBanned users: '+(b.count??0)+'\n\nCommands: /reports /ban ID /unban ID /resolve ID');
-  });
-  bot.command('reports',async ctx=>{
+    await ctx.reply('🛡 لوحة مطور ConnectX\\nالمستخدمون: '+(u.count??0)+'\\nالرسائل المستلمة: '+(m.count??0)+'\\nالبلاغات المفتوحة: '+(r.count??0)+'\\nالمحظورون: '+(b.count??0)+'\\n\\nالأوامر: /setwelcome /reports /ban ID /unban ID /resolve ID');
+  });  bot.command('reports',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {data,error}=await supabase!.from('message_reports').select('id,reporter_id,reported_id,reason,created_at').eq('status','open').order('created_at',{ascending:false}).limit(10);
     if(error){await ctx.reply('Could not load reports.');return;}
@@ -400,6 +425,7 @@ export default async function handler(req:any,res:any){
   if(!supabase) return respond(500,{ok:false,error:'Supabase environment variables are not configured'});
   if(!secret || req.headers['x-telegram-bot-api-secret-token']!==secret) return respond(401,{ok:false,error:'Unauthorized webhook'});
   try{
+    await configureCommands();
     const callback=webhookCallback(bot,'https');
     await callback(req,res);
   }catch(error){
