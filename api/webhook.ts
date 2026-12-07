@@ -49,11 +49,17 @@ function homeKeyboard(lang:string){
     .text('🌐 '+tr(lang,'language'),'change_language');
 }
 function messageType(msg:any){
-  const keys=['text','photo','video','video_note','voice','audio','document','sticker','animation','contact','location','venue','poll','dice','game'];
+  const keys=['text','photo','video','video_note','voice','audio','document','sticker','animation','paid_media','contact','location','venue','poll','dice','game','story','checklist','invoice','successful_payment','users_shared','chat_shared','web_app_data'];
   return keys.find(k=>msg[k]!==undefined)||'other';
 }
 async function isBlocked(owner:number,sender:number){
-  const {data}=await supabase!.from('blocked_users').select('owner_id').eq('owner_id',owner).eq('blocked_id',sender).maybeSingle();
+  const {data,error}=await supabase!.from('blocked_users').select('owner_id').eq('owner_id',owner).eq('blocked_id',sender).maybeSingle();
+  if(error) console.error('isBlocked',error.message);
+  return !!data;
+}
+async function ownsConversation(owner:number,sender:number){
+  const {data,error}=await supabase!.from('inbox_messages').select('id').eq('recipient_id',owner).eq('sender_id',sender).limit(1).maybeSingle();
+  if(error) console.error('ownsConversation',error.message);
   return !!data;
 }
 async function startSession(ctx:any,recipient:number,isAnonymous:boolean){
@@ -159,7 +165,7 @@ if(bot){
   bot.on('message',async ctx=>{
     if(!ctx.from || ctx.chat.type!=='private') return;
     const msg:any=ctx.message;
-    if(msg.text?.startsWith('/')) return;
+    if(msg.text?.startsWith('/') || msg.successful_payment || msg.invoice || msg.web_app_data) return;
     await saveUser(ctx.from);
     const sender=await getUser(ctx.from.id);
     if(!sender?.language){await ctx.reply(tr('en','choose'),{reply_markup:langKeyboard()});return;}
