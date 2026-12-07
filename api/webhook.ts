@@ -142,6 +142,7 @@ if (bot) {
     await ctx.reply('Thank you for supporting ConnectX! ⭐');
   });
   bot.on('message',async ctx=>{
+    if(!ctx.from) return;
     const msg=ctx.message;
     if(msg.text?.startsWith('/')) return;
     const from=ctx.from.id;
