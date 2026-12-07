@@ -36,7 +36,7 @@ if(bot){
         try{
           const {error}=await supabase.from('message_cleanup_jobs').upsert({
             chat_id:chatId,message_id:messageId,
-            delete_after:new Date(Date.now()+24*60*60*1000).toISOString()
+            delete_after:new Date(Date.now()+12*60*60*1000).toISOString()
           },{onConflict:'chat_id,message_id'});
           if(error) console.error('queue message cleanup',error.message);
         }catch(error){console.error('queue message cleanup',error);}
