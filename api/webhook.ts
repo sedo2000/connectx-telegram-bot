@@ -54,6 +54,7 @@ async function ensureUser(ctx:any, lang?:string) {
 }
 if (bot) {
   bot.command('start', async ctx => {
+    if(!ctx.from) return;
     const payload=ctx.match?.trim();
     await ensureUser(ctx);
     if(payload?.startsWith('u_')){
@@ -77,6 +78,7 @@ if (bot) {
     await ctx.reply(t(existing.language,'welcome'),{reply_markup:homeKeyboard(existing.language)});
   });
   bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
+    if(!ctx.from) return;
     const lang=ctx.match[1];
     await saveUser(ctx.from.id,lang,ctx.from.username);
     await ctx.answerCallbackQuery({text:'Language saved'});
@@ -110,6 +112,7 @@ if (bot) {
     await ctx.reply('⚙️ '+t(lang,'settings'),{reply_markup:new InlineKeyboard().text('🌐 '+t(lang,'language'),'change_language').row().text('⬅️ Menu','home')});
   });
   bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
+    if(!ctx.from) return;
     if(!supabase) return ctx.answerCallbackQuery({text:'Storage is unavailable'});
     const recipient=Number(ctx.match[1]);
     await supabase.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient},{onConflict:'sender_id'});
@@ -161,7 +164,6 @@ if (bot) {
       }catch{
         await ctx.reply(t(sender.language,'blocked'));
       }
-      await supabase?.from('message_sessions').delete().eq('sender_id',from);
       return;
     }
     if(from===adminId){
@@ -171,6 +173,7 @@ if (bot) {
     }
   });
   bot.command('admin',async ctx=>{
+    if(!ctx.from) return;
     if(ctx.from.id!==adminId) return;
     const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});
     await ctx.reply(`🛡 ConnectX Admin\nUsers: ${count??0}`,{reply_markup:new InlineKeyboard().text('📊 Refresh stats','admin_stats')});
