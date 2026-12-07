@@ -61,9 +61,18 @@ function langKeyboard(){
 }
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
+    [{text:'🫐 شاورني',data:'consult',style:'success'}],
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
   ]);
 }
+function askLinkKeyboard(ownerId:number){return new InlineKeyboard().text('🫐 شاورني','ask:'+ownerId);}
+let donationLinkCache:string|null=null;
+async function getDonationLink():Promise<string>{
+  if(donationLinkCache)return donationLinkCache;
+  donationLinkCache=await bot!.api.createInvoiceLink('ادعم Blueberry','تبرع اختياري لدعم استمرار بوت Blueberry','blueberry-support','', 'XTR',[{label:'دعم Blueberry',amount:10}]);
+  return donationLinkCache;
+}
+async function donationKeyboard(){return new InlineKeyboard().url('تبرع لبوت Blueberry ⭐',await getDonationLink());}
 function sendModeKeyboard(lang:string):any{
   return coloredKeyboard([
     [{text:'👤 '+tr(lang,'direct'),data:'choosemode:direct',style:'primary'}],
@@ -177,39 +186,65 @@ async function startSession(ctx:any,recipient:number,isAnonymous:boolean){
 }
 if(bot){
   bot.command('start',async ctx=>{
-    if(!ctx.from || ctx.chat.type!=='private') return;
+    if(!ctx.from||ctx.chat.type!=='private')return;
     await saveUser(ctx.from);
+    const payload=String(ctx.match||'').trim();
+    const ask=payload.match(/^ask_(\d+)$/);
+    if(ask){
+      const ownerId=Number(ask[1]);
+      if(!Number.isSafeInteger(ownerId)||ownerId<=0||ownerId===ctx.from.id){await ctx.reply('هذا الرابط غير صالح.');return;}
+      await supabase!.from('users').update({pending_recipient_id:ownerId}).eq('telegram_id',ctx.from.id);
+    }
     const user=await getUser(ctx.from.id);
     if(!user?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
-    const lang=user.language||'ar';
     if(ctx.from.id===adminId){await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');await showAdminPanel(ctx);return;}
-    await sendWelcome(ctx,0,lang);
-    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+    if(ask){await ctx.reply('💖 اضغط الزر لبدء الاستشارة:',{reply_markup:askLinkKeyboard(Number(ask[1]))});return;}
+    await sendWelcome(ctx,0,user.language||'ar');
+    await ctx.reply(tr(user.language||'ar','sendChoice'),{reply_markup:sendModeKeyboard(user.language||'ar')});
   });
 
-  bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
+    bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
     const lang=ctx.match[1];
     if(!languages.some(x=>x[1]===lang)){await ctx.answerCallbackQuery({text:'لغة غير صالحة'});return;}
-    await saveUser(ctx.from,lang);
-    await ctx.answerCallbackQuery({text:lang==='ar'?'تم حفظ اللغة':'Language saved'});
+    await saveUser(ctx.from,lang);await ctx.answerCallbackQuery({text:'تم حفظ اللغة'});
     await ctx.editMessageText(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
-    if(ctx.from.id!==adminId) await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+    const u=await getUser(ctx.from.id);
+    if(ctx.from.id!==adminId){
+      if(u?.pending_recipient_id)await ctx.reply('💖 اضغط الزر لبدء الاستشارة:',{reply_markup:askLinkKeyboard(Number(u.pending_recipient_id))});
+      else await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+    }
   });
-
-  bot.callbackQuery('change_language',async ctx=>{const lang=(await getUser(ctx.from.id))?.language||'en';await ctx.answerCallbackQuery();await ctx.editMessageText(tr(lang,'choose'),{reply_markup:langKeyboard()});});
-  bot.callbackQuery('send_mode',async ctx=>{
+  bot.callbackQuery('consult',async ctx=>{
+    await ctx.answerCallbackQuery();
+    const me=await bot!.api.getMe();
+    if(!me.username){await ctx.reply('تعذر إنشاء رابطك حالياً.');return;}
+    const link='https://t.me/'+me.username+'?start=ask_'+ctx.from.id;
+    await ctx.reply('🫐 رابط شاورني الخاص بك:\n'+link+'\n\nشاركه في قناتك أو مع أصدقائك، وستصل إليك الاستشارات عبر Blueberry.',{reply_markup:new InlineKeyboard().url('📤 مشاركة الرابط','https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💖 شاورني عبر Blueberry'))});
+  });
+  bot.callbackQuery(/^ask:(\d+)$/,async ctx=>{
+    const ownerId=Number(ctx.match[1]);
+    if(!Number.isSafeInteger(ownerId)||ownerId<=0||ownerId===ctx.from.id){await ctx.answerCallbackQuery({text:'رابط غير صالح'});return;}
+    const u=await getUser(ctx.from.id);
+    await supabase!.from('users').update({pending_recipient_id:ownerId}).eq('telegram_id',ctx.from.id);
+    await ctx.answerCallbackQuery();
+    if(!u?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
+    await ctx.reply('اختر طريقة إرسال استشارتك:',{reply_markup:coloredKeyboard([[{text:'👤 إظهار هويتي',data:'choosemode:direct',style:'primary'}],[{text:'🕶 إرسال مجهول',data:'choosemode:anon',style:'success'}]])});
+  });
+    bot.callbackQuery('send_mode',async ctx=>{
     const lang=(await getUser(ctx.from.id))?.language||'ar';
     await ctx.answerCallbackQuery();
     await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
   });
   bot.callbackQuery(/^choosemode:(anon|direct)$/,async ctx=>{
-    if(ctx.from.id===adminId){await ctx.answerCallbackQuery({text:'لوحة المطور لا تستخدم وضع إرسال الرسائل'});return;}
-    const lang=(await getUser(ctx.from.id))?.language||'ar';
-    await ctx.answerCallbackQuery({text:ctx.match[1]==='anon'?'تم اختيار الإرسال المجهول':'تم اختيار إظهار هويتك'});
-    await startSession(ctx,adminId,ctx.match[1]==='anon');
-    if(ctx.match[1]==='anon') await ctx.reply('🔒 وضع الإرسال المجهول يخفي اسمك واسم المستخدم عن مستلم الرسالة في واجهة البوت. لكن تيليجرام والبوت وقاعدة البيانات قد يعالجون معرّف حسابك لأجل إيصال الرسالة والرد عليها؛ لذلك لا يعني ذلك إخفاء هويتك تقنياً عن مشغّل البوت.');
+    if(ctx.from.id===adminId){await ctx.answerCallbackQuery({text:'لوحة المطور لا تستخدم وضع الإرسال'});return;}
+    const user=await getUser(ctx.from.id);const recipient=Number(user?.pending_recipient_id||adminId);
+    if(!Number.isSafeInteger(recipient)||recipient<=0||recipient===ctx.from.id){await ctx.answerCallbackQuery({text:'رابط غير صالح'});return;}
+    await supabase!.from('users').update({pending_recipient_id:null}).eq('telegram_id',ctx.from.id);
+    await ctx.answerCallbackQuery();
+    await startSession(ctx,recipient,ctx.match[1]==='anon');
+    if(ctx.match[1]==='anon')await ctx.reply('🔒 الإرسال المجهول يخفي اسمك عن صاحب الرابط في إشعار الرسالة، لكن البوت يعالج معرّفك لتوصيل الرسالة والرد.');
   });
-  bot.callbackQuery(/^mode:(anon|direct):(\d+)$/,async ctx=>{
+    bot.callbackQuery(/^mode:(anon|direct):(\d+)$/,async ctx=>{
     const recipient=Number(ctx.match[2]);
     if(recipient===ctx.from.id){await ctx.answerCallbackQuery({text:'Invalid recipient'});return;}
     if(await isBlocked(recipient,ctx.from.id)){await ctx.answerCallbackQuery({text:'You cannot message this user'});return;}
@@ -306,54 +341,40 @@ if(bot){
   });
   bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    if(ctx.from.id!==adminId || !sender || sender===ctx.from.id || !(await ownsConversation(adminId,sender))){
-      await ctx.answerCallbackQuery({text:'Message not found'});return;
-    }
-    if(await isBlocked(sender,ctx.from.id)){
-      await ctx.answerCallbackQuery({text:'This user has blocked messages from you'});return;
-    }
-    const lang=(await getUser(ctx.from.id))?.language||'en';
+    if(!sender||sender===ctx.from.id||!(await ownsConversation(ctx.from.id,sender))){await ctx.answerCallbackQuery({text:'الرسالة غير موجودة'});return;}
+    if(await isBlocked(sender,ctx.from.id)){await ctx.answerCallbackQuery({text:'لا يمكن مراسلة هذا المستخدم'});return;}
     await ctx.answerCallbackQuery();
-    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:coloredKeyboard([[{text:'🕶 إرسال مجهول',data:'replymode:anon:'+sender,style:'success'}],[{text:'👤 إظهار هويتي',data:'replymode:direct:'+sender,style:'primary'}]])});
+    await ctx.reply('اختر طريقة الرد:',{reply_markup:coloredKeyboard([[{text:'🕶 رد مجهول',data:'replymode:anon:'+sender,style:'success'}],[{text:'👤 إظهار هويتي',data:'replymode:direct:'+sender,style:'primary'}]])});
   });
   bot.callbackQuery(/^replymode:(anon|direct):(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[2]);
-    if(ctx.from.id!==adminId || !sender || sender===ctx.from.id || !(await ownsConversation(adminId,sender)) || await isBlocked(sender,adminId)){
-      await ctx.answerCallbackQuery({text:'Conversation unavailable'});return;
-    }
-    await ctx.answerCallbackQuery();
-    await startSession(ctx,sender,ctx.match[1]==='anon');
+    if(!sender||sender===ctx.from.id||!(await ownsConversation(ctx.from.id,sender))||await isBlocked(sender,ctx.from.id)){await ctx.answerCallbackQuery({text:'المحادثة غير متاحة'});return;}
+    await ctx.answerCallbackQuery();await startSession(ctx,sender,ctx.match[1]==='anon');
   });
-  bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
+    bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
-    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
-      await ctx.answerCallbackQuery({text:'Message not found'});return;
-    }
+    if(!sender||sender===ctx.from.id||!(await ownsConversation(ctx.from.id,sender))){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     const {error}=await supabase!.from('blocked_users').upsert({owner_id:ctx.from.id,blocked_id:sender},{onConflict:'owner_id,blocked_id'});
-    if(error){console.error('block user',error.message);await ctx.answerCallbackQuery({text:'Could not block this user'});return;}
+    if(error){await ctx.answerCallbackQuery({text:'تعذر الحظر'});return;}
     await supabase!.from('message_sessions').delete().eq('sender_id',sender).eq('recipient_id',ctx.from.id);
-    await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','blockedOk')});
+    await ctx.answerCallbackQuery({text:'تم حظر المرسل'});
   });
   bot.callbackQuery(/^report:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
-    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
-    if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
-      await ctx.answerCallbackQuery({text:'Message not found'});return;
-    }
+    if(!sender||sender===ctx.from.id||!(await ownsConversation(ctx.from.id,sender))){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     const {error}=await supabase!.from('message_reports').insert({reporter_id:ctx.from.id,reported_id:sender,reason:'Reported from inbox',status:'open'});
-    if(error){console.error('report user',error.message);await ctx.answerCallbackQuery({text:'Could not send report'});return;}
-    await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','reportOk')});
-    if(adminId) await bot.api.sendMessage(adminId,'⚠️ Blueberry report\\nReporter: '+ctx.from.id+'\\nReported user: '+sender);
+    if(error){await ctx.answerCallbackQuery({text:'تعذر إرسال البلاغ'});return;}
+    await ctx.answerCallbackQuery({text:'تم إرسال البلاغ'});
+    if(adminId)await bot!.api.sendMessage(adminId,'⚠️ بلاغ Blueberry من المالك '+ctx.from.id+' ضد المستخدم '+sender);
   });
-  bot.command('stop',async ctx=>{
+    bot.command('stop',async ctx=>{
     if(!ctx.from) return;
     await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'en','stopped'));
   });
   bot.callbackQuery('donate',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('⭐ Support Blueberry with Telegram Stars:',{reply_markup:new InlineKeyboard().text('⭐ 10','stars:10').text('⭐ 50','stars:50').row().text('⭐ 100','stars:100').text('⭐ 250','stars:250')});
+    await ctx.reply('💖 تبرع لبوت Blueberry بنجوم Telegram:',{reply_markup:await donationKeyboard()});
   });
   bot.callbackQuery(/^stars:(\d+)$/,async ctx=>{
     const amount=Number(ctx.match[1]);
