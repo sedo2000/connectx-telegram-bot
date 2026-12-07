@@ -9,15 +9,18 @@ create table if not exists public.users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
+alter table public.users add column if not exists username text;
 alter table public.users add column if not exists first_name text;
+alter table public.users add column if not exists language text not null default 'en';
 alter table public.users add column if not exists privacy_mode text not null default 'anonymous';
 alter table public.users add column if not exists is_blocked boolean not null default false;
+alter table public.users add column if not exists created_at timestamptz not null default now();
+alter table public.users add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.inbox_messages (
   id bigint generated always as identity primary key,
   sender_id bigint not null,
-  recipient_id bigint,
+  recipient_id bigint not null,
   telegram_message_id bigint not null,
   content_type text not null default 'other',
   is_anonymous boolean not null default true,
@@ -25,8 +28,10 @@ create table if not exists public.inbox_messages (
   created_at timestamptz not null default now()
 );
 alter table public.inbox_messages add column if not exists recipient_id bigint;
+alter table public.inbox_messages add column if not exists content_type text not null default 'other';
 alter table public.inbox_messages add column if not exists is_anonymous boolean not null default true;
 alter table public.inbox_messages add column if not exists status text not null default 'delivered';
+alter table public.inbox_messages add column if not exists created_at timestamptz not null default now();
 
 create table if not exists public.message_sessions (
   sender_id bigint primary key,
@@ -37,6 +42,7 @@ create table if not exists public.message_sessions (
 );
 alter table public.message_sessions add column if not exists is_anonymous boolean not null default true;
 alter table public.message_sessions add column if not exists expires_at timestamptz not null default (now() + interval '30 minutes');
+alter table public.message_sessions add column if not exists created_at timestamptz not null default now();
 
 create table if not exists public.blocked_users (
   owner_id bigint not null,
@@ -51,18 +57,24 @@ create table if not exists public.message_reports (
   reporter_id bigint not null,
   reported_id bigint not null,
   message_id bigint,
-  reason text,
-  created_at timestamptz not null default now()
+  reason text not null default 'Reported from inbox',
+  status text not null default 'open',
+  created_at timestamptz not null default now(),
+  check (reporter_id <> reported_id)
 );
+alter table public.message_reports add column if not exists status text not null default 'open';
+alter table public.message_reports add column if not exists reason text not null default 'Reported from inbox';
 
 create index if not exists inbox_messages_sender_idx on public.inbox_messages(sender_id);
 create index if not exists inbox_messages_recipient_idx on public.inbox_messages(recipient_id);
-create index if not exists inbox_messages_created_idx on public.inbox_messages(created_at desc);
+create index if not exists inbox_messages_created_idx on public.inbox_messages(recipient_id, created_at desc);
 create index if not exists message_sessions_recipient_idx on public.message_sessions(recipient_id);
-create index if not exists reports_created_idx on public.message_reports(created_at desc);
+create index if not exists reports_created_idx on public.message_reports(status, created_at desc);
 
 alter table public.users enable row level security;
 alter table public.inbox_messages enable row level security;
 alter table public.message_sessions enable row level security;
 alter table public.blocked_users enable row level security;
 alter table public.message_reports enable row level security;
+
+-- Server-side bot access only. Never expose SUPABASE_SERVICE_ROLE_KEY to clients.
