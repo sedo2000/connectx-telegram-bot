@@ -117,3 +117,26 @@ create table if not exists public.admin_action_sessions (
 create index if not exists muted_users_owner_idx on public.muted_users(owner_id, created_at desc);
 alter table public.muted_users enable row level security;
 alter table public.admin_action_sessions enable row level security;
+
+-- Blueberry confessions, games, questions and start-menu deduplication
+alter table public.users add column if not exists last_start_message_id bigint;
+alter table public.users add column if not exists last_start_at timestamptz;
+
+create table if not exists public.blueberry_questions (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('question','challenge')),
+  body text not null,
+  active boolean not null default true,
+  created_by bigint not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists blueberry_questions_kind_active_idx
+  on public.blueberry_questions(kind, active, created_at desc);
+
+create table if not exists public.admin_content_sessions (
+  admin_id bigint primary key,
+  action text not null check (action in ('add_question','add_challenge')),
+  expires_at timestamptz not null
+);
+alter table public.blueberry_questions enable row level security;
+alter table public.admin_content_sessions enable row level security;
