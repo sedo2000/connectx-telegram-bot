@@ -16,10 +16,10 @@ const languages = [
 ] as const;
 
 const translations: Record<string,Record<string,string>> = {
-  ar:{welcome:'أهلاً بك في ConnectX 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم ConnectX ⭐',language:'تغيير اللغة',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك ConnectX.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في ConnectX! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
-  en:{welcome:'Welcome to ConnectX 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support ConnectX ⭐',language:'Change language',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the ConnectX owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to ConnectX! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
-  tr:{welcome:'ConnectX’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'ConnectX’i destekle ⭐',language:'Dili değiştir',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
-  ru:{welcome:'Добро пожаловать в ConnectX 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать ConnectX ⭐',language:'Изменить язык',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
+  ar:{welcome:'أهلاً بك في Blueberry 👋',choose:'اختر لغتك:',inbox:'صندوق الوارد',profile:'مراسلة المالك',settings:'الإعدادات',donate:'ادعم Blueberry ⭐',language:'تغيير اللغة',sent:'تم إرسال رسالتك بنجاح ✨',received:'وصلتك رسالة جديدة 💌',blocked:'تعذر الإرسال. قد يكون المستخدم قد حظرك أو عطّل استقبال الرسائل.',menu:'القائمة الرئيسية',noInbox:'لا توجد رسائل في صندوق الوارد بعد.',privacy:'الخصوصية',anonymous:'إرسال مجهول',direct:'إظهار هويتي',sendChoice:'اختر طريقة إرسال رسالتك:',session:'أرسل رسالتك الآن. يمكنك إرسال النصوص والوسائط والملفات. استخدم /stop للإنهاء.',stopped:'تم إنهاء جلسة الإرسال.',reply:'رد على المرسل',block:'حظر المرسل',report:'إبلاغ',blockedOk:'تم حظر هذا المرسل.',reportOk:'تم إرسال البلاغ إلى الإدارة.',link:'رابطك الشخصي:',noSession:'أرسل رسالتك هنا مباشرة، وستصل إلى مالك Blueberry.',welcomeSaved:'تم حفظ رسالة الترحيب بنجاح.',welcomePrompt:'أرسل الآن محتوى الترحيب: نصاً أو صورة أو فيديو أو GIF أو صوتاً أو ملفاً أو ملصقاً. أرسل /cancel للإلغاء.',welcomeReset:'تمت إعادة رسالة الترحيب الافتراضية.',welcomeFallback:'أهلاً بك في Blueberry! 👋',blockedList:'قائمة المحظورين',settingsHint:'إدارة الخصوصية والمستخدمين المحظورين.',sendFailed:'تعذر إرسال رسالتك حالياً. حاول مرة أخرى لاحقاً.'},
+  en:{welcome:'Welcome to Blueberry 👋',choose:'Choose your language:',inbox:'My inbox',profile:'Message the owner',settings:'Settings',donate:'Support Blueberry ⭐',language:'Change language',sent:'Your message was delivered ✨',received:'You received a new message 💌',blocked:'Delivery failed. The user may have blocked you or disabled messages.',menu:'Main menu',noInbox:'Your inbox is empty for now.',privacy:'Privacy',anonymous:'Send anonymously',direct:'Show my identity',sendChoice:'Choose how to send your message:',session:'Send your message now. Text, media and files are supported. Use /stop to finish.',stopped:'Your sending session has ended.',reply:'Reply to sender',block:'Block sender',report:'Report',blockedOk:'Sender blocked.',reportOk:'Report sent to moderation.',link:'Your personal link:',noSession:'Send your message here and it will be delivered directly to the Blueberry owner.',welcomeSaved:'Your welcome message was saved.',welcomePrompt:'Send your welcome content now: text, photo, video, GIF, audio, document or sticker. Send /cancel to cancel.',welcomeReset:'Your default welcome message has been restored.',welcomeFallback:'Welcome to Blueberry! 👋',blockedList:'Blocked users',settingsHint:'Manage privacy and blocked users.',sendFailed:'Your message could not be delivered right now. Please try again later.'},
+  tr:{welcome:'Blueberry’e hoş geldiniz 👋',choose:'Dilinizi seçin:',inbox:'Gelen kutusu',profile:'Profilim ve bağlantım',settings:'Ayarlar',donate:'Blueberry’i destekle ⭐',language:'Dili değiştir',sent:'Mesajınız gönderildi ✨',received:'Yeni bir mesaj aldınız 💌',blocked:'Mesaj teslim edilemedi.',menu:'Ana menü',noInbox:'Gelen kutunuz boş.',privacy:'Gizlilik',anonymous:'Anonim gönder',direct:'Kimliğimi göster',sendChoice:'Gönderim şeklini seçin:',session:'Mesajınızı gönderin. /stop ile bitirin.',stopped:'Gönderim oturumu sona erdi.',reply:'Yanıtla',block:'Engelle',report:'Bildir',blockedOk:'Gönderen engellendi.',reportOk:'Bildirim gönderildi.',link:'Kişisel bağlantınız:'},
+  ru:{welcome:'Добро пожаловать в Blueberry 👋',choose:'Выберите язык:',inbox:'Входящие',profile:'Мой профиль и ссылка',settings:'Настройки',donate:'Поддержать Blueberry ⭐',language:'Изменить язык',sent:'Сообщение доставлено ✨',received:'Вы получили новое сообщение 💌',blocked:'Не удалось доставить сообщение.',menu:'Главное меню',noInbox:'Входящих пока нет.',privacy:'Приватность',anonymous:'Анонимно',direct:'Показать мою личность',sendChoice:'Выберите способ отправки:',session:'Отправьте сообщение. Для завершения используйте /stop.',stopped:'Сеанс завершён.',reply:'Ответить',block:'Заблокировать',report:'Пожаловаться',blockedOk:'Отправитель заблокирован.',reportOk:'Жалоба отправлена.',link:'Ваша личная ссылка:'}
 };
 const tr = (lang:string,key:string) => translations[lang]?.[key] || translations.en[key] || translations.ar[key] || key;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl,supabaseKey,{auth:{persistSession:false}}) : null;
@@ -27,8 +27,9 @@ const bot = token ? new Bot(token) : null;
 let commandsConfigured=false;
 async function configureCommands(){
   if(commandsConfigured || !bot) return;
+  try { await bot.api.setMyName('Blueberry'); } catch(e) { console.error('setMyName',e); }
   const userCommands=[
-    {command:'start',description:'بدء استخدام ConnectX'},
+    {command:'start',description:'بدء استخدام Blueberry'},
     {command:'stop',description:'إنهاء جلسة الإرسال'},
     {command:'unblock',description:'إلغاء حظر مستخدم'}
   ];
@@ -71,9 +72,25 @@ function langKeyboard(){
 }
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
-    [{text:'⚙️ '+tr(lang,'settings'),data:'settings',style:'primary'}],
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
   ]);
+}
+function adminKeyboard():any{
+  return coloredKeyboard([
+    [{text:'📊 الإحصائيات',data:'admin:stats',style:'primary'},{text:'📥 الرسائل',data:'admin:inbox',style:'primary'}],
+    [{text:'⚠️ البلاغات',data:'admin:reports',style:'danger'},{text:'👥 المستخدمون',data:'admin:users',style:'primary'}],
+    [{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الترحيب',data:'admin:resetwelcome',style:'danger'}],
+    [{text:'⚙️ الإعدادات',data:'admin:settings',style:'primary'}]
+  ]);
+}
+async function showAdminPanel(ctx:any){
+  const [u,m,r,b]=await Promise.all([
+    supabase!.from('users').select('*',{count:'exact',head:true}),
+    supabase!.from('inbox_messages').select('*',{count:'exact',head:true}),
+    supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
+    supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
+  ]);
+  await ctx.reply('🫐 لوحة مطور Blueberry\\n\\n👥 المستخدمون: '+(u.count??0)+'\\n✉️ الرسائل المستلمة: '+(m.count??0)+'\\n⚠️ البلاغات المفتوحة: '+(r.count??0)+'\\n🚫 المحظورون: '+(b.count??0),{reply_markup:adminKeyboard()});
 }
 function coloredKeyboard(rows:any[][]):any{
   return {inline_keyboard:rows.map(row=>row.map(b=>({text:b.text,callback_data:b.data,style:b.style||'primary'})))};
@@ -151,9 +168,9 @@ if(bot){
     const user=await getUser(ctx.from.id);
     if(!user?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
     const lang=user.language||'ar';
+    if(ctx.from.id===adminId){await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');await showAdminPanel(ctx);return;}
     await sendWelcome(ctx,0,lang);
-    if(ctx.from.id!==adminId) await startSession(ctx,adminId,false);
-    else await ctx.reply('🛡 لوحة المطور: /admin');
+    await startSession(ctx,adminId,false);
   });
 
   bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
@@ -178,6 +195,7 @@ if(bot){
     await ctx.answerCallbackQuery();await ctx.reply(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
   });
   bot.callbackQuery('settings',async ctx=>{
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'هذه الإعدادات للمطور فقط'});return;}
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
     await ctx.answerCallbackQuery();
     await ctx.reply('⚙️ '+tr(lang,'settings')+'\\n'+tr(lang,'settingsHint'),{reply_markup:new InlineKeyboard().text('🚫 '+tr(lang,'blockedList'),'listblocked').row().text('⬅️ '+tr(lang,'menu'),'home')});
@@ -196,6 +214,17 @@ if(bot){
     if(!ctx.from)return;
     await supabase!.from('welcome_editors').delete().eq('user_id',ctx.from.id);
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','stopped'));
+  });
+  bot.callbackQuery(/^admin:(.+)$/,async ctx=>{
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
+    const action=ctx.match[1]; await ctx.answerCallbackQuery();
+    if(action==='stats'){await showAdminPanel(ctx);return;}
+    if(action==='inbox'){await ctx.reply('📥 الرسائل الواردة: استخدم الأزرار الموجودة أسفل إشعارات الرسائل.');return;}
+    if(action==='reports'){await ctx.reply('لعرض البلاغات اضغط /reports');return;}
+    if(action==='users'){const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});await ctx.reply('👥 إجمالي المستخدمين: '+(count??0)+'\\nللحظر: /ban USER_ID\\nلرفع الحظر: /unban USER_ID');return;}
+    if(action==='setwelcome'){await supabase!.from('welcome_editors').upsert({user_id:adminId,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});await ctx.reply(tr((await getUser(adminId))?.language||'ar','welcomePrompt'));return;}
+    if(action==='resetwelcome'){const {error}=await supabase!.from('welcome_settings').delete().eq('owner_id',0);await ctx.reply(error?'تعذر إعادة الترحيب.':'تمت إعادة الترحيب الافتراضي.');return;}
+    if(action==='settings'){await ctx.reply('⚙️ إعدادات المطور\\n/setwelcome لتعديل الترحيب\\n/resetwelcome لإعادته');return;}
   });
   bot.callbackQuery('inbox',async ctx=>{
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
@@ -252,7 +281,7 @@ if(bot){
     const {error}=await supabase!.from('message_reports').insert({reporter_id:ctx.from.id,reported_id:sender,reason:'Reported from inbox',status:'open'});
     if(error){console.error('report user',error.message);await ctx.answerCallbackQuery({text:'Could not send report'});return;}
     await ctx.answerCallbackQuery({text:tr((await getUser(ctx.from.id))?.language||'en','reportOk')});
-    if(adminId) await bot.api.sendMessage(adminId,'⚠️ ConnectX report\\nReporter: '+ctx.from.id+'\\nReported user: '+sender);
+    if(adminId) await bot.api.sendMessage(adminId,'⚠️ Blueberry report\\nReporter: '+ctx.from.id+'\\nReported user: '+sender);
   });
   bot.command('stop',async ctx=>{
     if(!ctx.from) return;
@@ -261,26 +290,17 @@ if(bot){
   });
   bot.callbackQuery('donate',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('⭐ Support ConnectX with Telegram Stars:',{reply_markup:new InlineKeyboard().text('⭐ 10','stars:10').text('⭐ 50','stars:50').row().text('⭐ 100','stars:100').text('⭐ 250','stars:250')});
+    await ctx.reply('⭐ Support Blueberry with Telegram Stars:',{reply_markup:new InlineKeyboard().text('⭐ 10','stars:10').text('⭐ 50','stars:50').row().text('⭐ 100','stars:100').text('⭐ 250','stars:250')});
   });
   bot.callbackQuery(/^stars:(\d+)$/,async ctx=>{
     const amount=Number(ctx.match[1]);
     if(![10,50,100,250].includes(amount)){await ctx.answerCallbackQuery({text:'Invalid amount'});return;}
     await ctx.answerCallbackQuery();
-    await ctx.replyWithInvoice('Support ConnectX','Voluntary support for ConnectX','connectx-donation','XTR',[{label:amount+' Telegram Stars',amount}],{});
+    await ctx.replyWithInvoice('Support Blueberry','Voluntary support for Blueberry','blueberry-donation','XTR',[{label:amount+' Telegram Stars',amount}],{});
   });
   bot.on('pre_checkout_query',ctx=>ctx.answerPreCheckoutQuery(true));
-  bot.on('message:successful_payment',async ctx=>{await ctx.reply('Thank you for supporting ConnectX! ⭐');});
-  bot.command('admin',async ctx=>{
-    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
-    const [u,m,r,b]=await Promise.all([
-      supabase!.from('users').select('*',{count:'exact',head:true}),
-      supabase!.from('inbox_messages').select('*',{count:'exact',head:true}),
-      supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
-      supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
-    ]);
-    await ctx.reply('🛡 لوحة مطور ConnectX\\nالمستخدمون: '+(u.count??0)+'\\nالرسائل المستلمة: '+(m.count??0)+'\\nالبلاغات المفتوحة: '+(r.count??0)+'\\nالمحظورون: '+(b.count??0)+'\\n\\nالأوامر: /setwelcome /reports /ban ID /unban ID /resolve ID');
-  });  bot.command('reports',async ctx=>{
+  bot.on('message:successful_payment',async ctx=>{await ctx.reply('Thank you for supporting Blueberry! ⭐');});
+  bot.command('admin',async ctx=>{if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private')return;await showAdminPanel(ctx);});  bot.command('reports',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {data,error}=await supabase!.from('message_reports').select('id,reporter_id,reported_id,reason,created_at').eq('status','open').order('created_at',{ascending:false}).limit(10);
     if(error){await ctx.reply('Could not load reports.');return;}
@@ -409,8 +429,8 @@ if(bot){
 
       if(ctx.from.id===adminId){
         const owner=await getUser(adminId);
-        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك ConnectX'));
-        const notice=anonymous?'💌 وصلك رد مجهول من مالك ConnectX':'💌 وصلك رد من '+identity;
+        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك Blueberry'));
+        const notice=anonymous?'💌 وصلك رد مجهول من مالك Blueberry':'💌 وصلك رد من '+identity;
         await bot!.api.sendMessage(recipient,notice);
         await ctx.reply('تم إرسال الرد بنجاح.');
       }else{
@@ -428,7 +448,7 @@ if(bot){
       await ctx.reply(tr(sender.language||'ar','sendFailed'));
     }
   });
-  bot.catch(err=>console.error('ConnectX bot error',err));
+  bot.catch(err=>console.error('Blueberry bot error',err));
 }
 
 export default async function handler(req:any,res:any){
@@ -446,7 +466,7 @@ export default async function handler(req:any,res:any){
     const callback=webhookCallback(bot,'https');
     await callback(req,res);
   }catch(error){
-    console.error('ConnectX webhook error',error);
+    console.error('Blueberry webhook error',error);
     if(!res.headersSent) respond(200,{ok:true});
   }
 }
