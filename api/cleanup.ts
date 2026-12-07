@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 const token=process.env.BOT_TOKEN;
 const supabaseUrl=process.env.SUPABASE_URL;
 const supabaseKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
-const cronSecret=process.env.CRON_SECRET;
+const cronSecret=process.env.CRON_SECRET; // Set in Vercel production and preview environments.
 
 export default async function handler(req:any,res:any){
   if(req.method!=='GET'){res.status(405).json({ok:false});return;}
