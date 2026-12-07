@@ -214,14 +214,14 @@ if(bot){
       supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
       supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
     ]);
-    await ctx.reply('🛡 ConnectX Admin Panel\\nUsers: '+(u.count??0)+'\\nDelivered messages: '+(m.count??0)+'\\nOpen reports: '+(r.count??0)+'\\nBanned users: '+(b.count??0)+'\\n\\nCommands: /reports /ban ID /unban ID /resolve ID');
+    await ctx.reply('🛡 ConnectX Admin Panel\nUsers: '+(u.count??0)+'\nDelivered messages: '+(m.count??0)+'\nOpen reports: '+(r.count??0)+'\nBanned users: '+(b.count??0)+'\n\nCommands: /reports /ban ID /unban ID /resolve ID');
   });
   bot.command('reports',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
     const {data,error}=await supabase!.from('message_reports').select('id,reporter_id,reported_id,reason,created_at').eq('status','open').order('created_at',{ascending:false}).limit(10);
     if(error){await ctx.reply('Could not load reports.');return;}
     if(!data?.length){await ctx.reply('No open reports.');return;}
-    for(const report of data) await ctx.reply('⚠️ Report #'+report.id+'\\nReporter: '+report.reporter_id+'\\nReported: '+report.reported_id+'\\nReason: '+report.reason+'\\n/resolve '+report.id);
+    for(const report of data) await ctx.reply('⚠️ Report #'+report.id+'\nReporter: '+report.reporter_id+'\nReported: '+report.reported_id+'\nReason: '+report.reason+'\n/resolve '+report.id);
   });
   bot.command('resolve',async ctx=>{
     if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
@@ -252,7 +252,7 @@ if(bot){
     if(error||!data?.length){await ctx.reply('Your blocked list is empty.');return;}
     for(const item of data) await ctx.reply('Blocked user: '+item.blocked_id,{reply_markup:new InlineKeyboard().text('Unblock','unblock:'+item.blocked_id)});
   });
-  bot.callbackQuery(/^unblock:(\\d+)$/,async ctx=>{
+  bot.callbackQuery(/^unblock:(\d+)$/,async ctx=>{
     const id=Number(ctx.match[1]);
     const {error}=await supabase!.from('blocked_users').delete().eq('owner_id',ctx.from.id).eq('blocked_id',id);
     await ctx.answerCallbackQuery({text:error?'Could not unblock':'User unblocked'});
