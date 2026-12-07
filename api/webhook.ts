@@ -230,7 +230,8 @@ if(bot){
     if(payload && /^[A-Za-z0-9_-]{8,16}$/.test(payload)){
       const {data:owner}=await supabase!.from('users').select('telegram_id').eq('confession_code',payload).maybeSingle();
       if(owner?.telegram_id && Number(owner.telegram_id)!==ctx.from.id){ confessionOwner=Number(owner.telegram_id); await supabase!.from('users').update({pending_recipient_id:confessionOwner,pending_confession:true}).eq('telegram_id',ctx.from.id); }
-    }\n    if(!user?.language_selected){
+    }
+    if(!user?.language_selected){
       await sendOrEditStartPanel(ctx,tr('ar','choose'),langKeyboard());
       return;
     }
