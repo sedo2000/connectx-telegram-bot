@@ -53,9 +53,15 @@ function messageType(msg:any){
   return keys.find(k=>msg[k]!==undefined)||'other';
 }
 async function isBlocked(owner:number,sender:number){
-  const {data,error}=await supabase!.from('blocked_users').select('owner_id').eq('owner_id',owner).eq('blocked_id',sender).maybeSingle();
-  if(error) console.error('isBlocked',error.message);
-  return !!data;
+  const [{data:relation,error:relationError},{data:ownerUser,error:ownerError},{data:senderUser,error:senderError}]=await Promise.all([
+    supabase!.from('blocked_users').select('owner_id').eq('owner_id',owner).eq('blocked_id',sender).maybeSingle(),
+    supabase!.from('users').select('is_blocked').eq('telegram_id',owner).maybeSingle(),
+    supabase!.from('users').select('is_blocked').eq('telegram_id',sender).maybeSingle()
+  ]);
+  if(relationError) console.error('isBlocked relation',relationError.message);
+  if(ownerError) console.error('isBlocked owner',ownerError.message);
+  if(senderError) console.error('isBlocked sender',senderError.message);
+  return !!relation || !!ownerUser?.is_blocked || !!senderUser?.is_blocked;
 }
 async function ownsConversation(owner:number,sender:number){
   const {data,error}=await supabase!.from('inbox_messages').select('id').eq('recipient_id',owner).eq('sender_id',sender).limit(1).maybeSingle();
@@ -129,9 +135,8 @@ if(bot){
   bot.callbackQuery('settings',async ctx=>{
     const u=await getUser(ctx.from.id);const lang=u?.language||'en';
     await ctx.answerCallbackQuery();
-    await ctx.reply('⚙️ '+tr(lang,'settings')+'\nChoose your preferred message identity when opening a personal link.',{reply_markup:new InlineKeyboard().text('⬅️ '+tr(lang,'menu'),'home')});
-  });
-  bot.callbackQuery('inbox',async ctx=>{
+    await ctx.reply('⚙️ '+tr(lang,'settings')+'\\nManage who can contact you and review your blocked users.',{reply_markup:new InlineKeyboard().text('🚫 Blocked users','listblocked').row().text('⬅️ '+tr(lang,'menu'),'home')});
+  });  bot.callbackQuery('inbox',async ctx=>{
     const lang=(await getUser(ctx.from.id))?.language||'en';
     const {data,error}=await supabase!.from('inbox_messages').select('id,sender_id,content_type,created_at,is_anonymous').eq('recipient_id',ctx.from.id).order('created_at',{ascending:false}).limit(10);
     await ctx.answerCallbackQuery();
@@ -201,6 +206,64 @@ if(bot){
   });
   bot.on('pre_checkout_query',ctx=>ctx.answerPreCheckoutQuery(true));
   bot.on('message:successful_payment',async ctx=>{await ctx.reply('Thank you for supporting ConnectX! ⭐');});
+  bot.command('admin',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const [u,m,r,b]=await Promise.all([
+      supabase!.from('users').select('*',{count:'exact',head:true}),
+      supabase!.from('inbox_messages').select('*',{count:'exact',head:true}),
+      supabase!.from('message_reports').select('*',{count:'exact',head:true}).eq('status','open'),
+      supabase!.from('users').select('*',{count:'exact',head:true}).eq('is_blocked',true)
+    ]);
+    await ctx.reply('🛡 ConnectX Admin Panel\\nUsers: '+(u.count??0)+'\\nDelivered messages: '+(m.count??0)+'\\nOpen reports: '+(r.count??0)+'\\nBanned users: '+(b.count??0)+'\\n\\nCommands: /reports /ban ID /unban ID /resolve ID');
+  });
+  bot.command('reports',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const {data,error}=await supabase!.from('message_reports').select('id,reporter_id,reported_id,reason,created_at').eq('status','open').order('created_at',{ascending:false}).limit(10);
+    if(error){await ctx.reply('Could not load reports.');return;}
+    if(!data?.length){await ctx.reply('No open reports.');return;}
+    for(const report of data) await ctx.reply('⚠️ Report #'+report.id+'\\nReporter: '+report.reporter_id+'\\nReported: '+report.reported_id+'\\nReason: '+report.reason+'\\n/resolve '+report.id);
+  });
+  bot.command('resolve',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const id=Number(String(ctx.match||'').trim());
+    if(!Number.isSafeInteger(id)||id<=0){await ctx.reply('Usage: /resolve REPORT_ID');return;}
+    const {error}=await supabase!.from('message_reports').update({status:'resolved'}).eq('id',id);
+    await ctx.reply(error?'Could not update report.':'Report #'+id+' marked as resolved.');
+  });
+  bot.command('ban',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const id=Number(String(ctx.match||'').trim());
+    if(!Number.isSafeInteger(id)||id<=0||id===adminId){await ctx.reply('Usage: /ban USER_ID');return;}
+    const {error}=await supabase!.from('users').update({is_blocked:true}).eq('telegram_id',id);
+    if(error){await ctx.reply('Could not ban user.');return;}
+    await supabase!.from('message_sessions').delete().or('sender_id.eq.'+id+',recipient_id.eq.'+id);
+    await ctx.reply('User '+id+' has been banned.');
+  });
+  bot.command('unban',async ctx=>{
+    if(!ctx.from || ctx.from.id!==adminId || ctx.chat.type!=='private') return;
+    const id=Number(String(ctx.match||'').trim());
+    if(!Number.isSafeInteger(id)||id<=0){await ctx.reply('Usage: /unban USER_ID');return;}
+    const {error}=await supabase!.from('users').update({is_blocked:false}).eq('telegram_id',id);
+    await ctx.reply(error?'Could not unban user.':'User '+id+' has been unbanned.');
+  });
+  bot.callbackQuery('listblocked',async ctx=>{
+    const {data,error}=await supabase!.from('blocked_users').select('blocked_id').eq('owner_id',ctx.from.id).order('created_at',{ascending:false}).limit(20);
+    await ctx.answerCallbackQuery();
+    if(error||!data?.length){await ctx.reply('Your blocked list is empty.');return;}
+    for(const item of data) await ctx.reply('Blocked user: '+item.blocked_id,{reply_markup:new InlineKeyboard().text('Unblock','unblock:'+item.blocked_id)});
+  });
+  bot.callbackQuery(/^unblock:(\\d+)$/,async ctx=>{
+    const id=Number(ctx.match[1]);
+    const {error}=await supabase!.from('blocked_users').delete().eq('owner_id',ctx.from.id).eq('blocked_id',id);
+    await ctx.answerCallbackQuery({text:error?'Could not unblock':'User unblocked'});
+  });
+  bot.command('unblock',async ctx=>{
+    if(!ctx.from || ctx.chat.type!=='private') return;
+    const id=Number(String(ctx.match||'').trim());
+    if(!Number.isSafeInteger(id)||id<=0){await ctx.reply('Usage: /unblock USER_ID');return;}
+    const {error}=await supabase!.from('blocked_users').delete().eq('owner_id',ctx.from.id).eq('blocked_id',id);
+    await ctx.reply(error?'Could not unblock user.':'User '+id+' unblocked.');
+  });
   bot.on('message',async ctx=>{
     if(!ctx.from || ctx.chat.type!=='private') return;
     const msg:any=ctx.message;
@@ -237,15 +300,6 @@ if(bot){
       console.error('message delivery',error);
       await ctx.reply(tr(sender.language,'blocked'));
     }
-  });
-  bot.command('admin',async ctx=>{
-    if(!ctx.from || ctx.from.id!==adminId) return;
-    const [u,m,r]=await Promise.all([
-      supabase!.from('users').select('*',{count:'exact',head:true}),
-      supabase!.from('inbox_messages').select('*',{count:'exact',head:true}),
-      supabase!.from('message_reports').select('*',{count:'exact',head:true})
-    ]);
-    await ctx.reply('🛡 ConnectX Admin\nUsers: '+(u.count??0)+'\nDelivered messages: '+(m.count??0)+'\nReports: '+(r.count??0));
   });
   bot.catch(err=>console.error('ConnectX bot error',err));
 }
