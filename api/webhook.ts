@@ -230,7 +230,7 @@ if(bot){
   bot.callbackQuery('consult',async ctx=>{
     await ctx.answerCallbackQuery();
     await ctx.reply('🫐 قسم شاورني\\nأنشئ رابطك الشخصي لاستقبال الاستشارات من الآخرين.',{
-      reply_markup:new InlineKeyboard().text('✨ إنشاء رابطي الخاص','consult:create')
+      reply_markup:coloredKeyboard([[{text:'✨ إنشاء رابطي الخاص',data:'consult:create',style:'success'}]])
     });
   });
   bot.callbackQuery('consult:create',async ctx=>{
