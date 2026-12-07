@@ -261,9 +261,33 @@ if(bot){
   });
   bot.callbackQuery('confessions',async ctx=>{
     await ctx.answerCallbackQuery();
-    await ctx.reply('💌 قسم الاعترافات\\nأرسل اعترافك بشكل مجهول إلى Blueberry. لا يظهر اسمك في إشعار الاستلام.',{reply_markup:coloredKeyboard([
-      [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'success'}]
+    await ctx.reply('💌 قسم الاعترافات\\nأنشئ رابطك الخاص لاستقبال الاعترافات، أو أرسل اعترافاً مجهولاً.',{reply_markup:coloredKeyboard([
+      [{text:'🔗 إنشاء رابط اعترافاتي',data:'confession:create',style:'success'}],
+      [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'primary'}]
     ])});
+  });
+  bot.callbackQuery('confession:create',async ctx=>{
+    await ctx.answerCallbackQuery({text:'يتم إنشاء رابطك...'});
+    const user=await getUser(ctx.from.id); let code=String(user?.confession_code||'');
+    if(!/^[A-Za-z0-9_-]{8,16}$/.test(code)){
+      code=randomBytes(7).toString('base64url');
+      const {error}=await supabase!.from('users').update({confession_code:code}).eq('telegram_id',ctx.from.id);
+      if(error){console.error('save confession code',error.message);await ctx.reply('تعذر إنشاء الرابط الآن.');return;}
+    }
+    const me=await bot!.api.getMe(); if(!me.username){await ctx.reply('تعذر الحصول على اسم البوت.');return;}
+    const link='https://t.me/'+me.username+'?start='+code;
+    const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💌 أرسل لي اعترافاً مجهولاً عبر Blueberry');
+    await ctx.reply('💌 تم إنشاء رابط اعترافاتك! استخدم النسخ أو المشاركة لنشره.',{reply_markup:coloredKeyboard([
+      [{text:'📋 نسخ رابط الاعترافات',copy_text:{text:link},style:'success'}],
+      [{text:'📤 مشاركة الرابط',url:share,style:'primary'}]
+    ])});
+  });
+  bot.callbackQuery('confession:link_send',async ctx=>{
+    const user=await getUser(ctx.from.id); const recipient=Number(user?.pending_recipient_id||0);
+    await ctx.answerCallbackQuery();
+    if(!recipient||recipient===ctx.from.id){await ctx.reply('الرابط غير صالح أو منتهي.');return;}
+    await supabase!.from('users').update({pending_recipient_id:null,pending_confession:false}).eq('telegram_id',ctx.from.id);
+    await startSession(ctx,recipient,true);
   });
   bot.callbackQuery('confession:send',async ctx=>{
     await ctx.answerCallbackQuery();
