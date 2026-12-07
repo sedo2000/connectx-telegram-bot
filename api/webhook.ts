@@ -138,13 +138,18 @@ if(bot){
     await ctx.reply('⚙️ '+tr(lang,'settings')+'\\nManage who can contact you and review your blocked users.',{reply_markup:new InlineKeyboard().text('🚫 Blocked users','listblocked').row().text('⬅️ '+tr(lang,'menu'),'home')});
   });  bot.callbackQuery('inbox',async ctx=>{
     const lang=(await getUser(ctx.from.id))?.language||'en';
-    const {data,error}=await supabase!.from('inbox_messages').select('id,sender_id,content_type,created_at,is_anonymous').eq('recipient_id',ctx.from.id).order('created_at',{ascending:false}).limit(10);
+    const {data,error}=await supabase!.from('inbox_messages').select('id,sender_id,telegram_message_id,content_type,created_at,is_anonymous').eq('recipient_id',ctx.from.id).order('created_at',{ascending:false}).limit(10);
     await ctx.answerCallbackQuery();
     if(error){await ctx.reply('Inbox temporarily unavailable.');return;}
     if(!data?.length){await ctx.reply(tr(lang,'noInbox'));return;}
     for(const item of data){
       const sender=Number(item.sender_id);
       const who=item.is_anonymous?'Anonymous sender':'User '+sender;
+      try{
+        await bot.api.copyMessage(ctx.chat.id,ctx.chat.id,Number(item.telegram_message_id));
+      }catch(error){
+        console.error('inbox message replay',error);
+      }
       const kb=new InlineKeyboard().text('↩️ '+tr(lang,'reply'), 'reply:'+sender).text('🚫 '+tr(lang,'block'),'block:'+sender).row().text('⚠️ '+tr(lang,'report'),'report:'+sender);
       await ctx.reply('💌 '+who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{reply_markup:kb});
     }
