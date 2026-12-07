@@ -255,9 +255,11 @@ if(bot){
     if(!data?.length){await ctx.reply(tr(lang,'noInbox'));return;}
     for(const item of data){
       const sender=Number(item.sender_id);
-      const who=item.is_anonymous?'Anonymous sender':'User '+sender;
-      const kb=new InlineKeyboard().text('↩️ '+tr(lang,'reply'), 'reply:'+sender).text('🚫 '+tr(lang,'block'),'block:'+sender).row().text('⚠️ '+tr(lang,'report'),'report:'+sender);
-      await ctx.reply('💌 '+who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{reply_markup:kb});
+      const senderUser=item.is_anonymous?null:await getUser(sender);
+      const senderLabel=item.is_anonymous?'مرسل مجهول':senderUser?.username?'@'+senderUser.username:(senderUser?.first_name||'مستخدم تيليجرام');
+      const who=item.is_anonymous?'💌 '+senderLabel:'💌 <a href="tg://user?id='+sender+'">'+senderLabel+'</a>';
+      const kb=coloredKeyboard([[{text:'↩️ '+tr(lang,'reply'),data:'reply:'+sender,style:'primary'},{text:'🚫 '+tr(lang,'block'),data:'block:'+sender,style:'danger'}],[{text:'⚠️ '+tr(lang,'report'),data:'report:'+sender,style:'danger'}]]);
+      await ctx.reply(who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{parse_mode:'HTML',reply_markup:kb});
     }
   });
   bot.callbackQuery(/^reply:(\d+)$/,async ctx=>{
@@ -435,7 +437,7 @@ if(bot){
     try{
       const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
       const type=messageType(msg);
-      const anonymous=ctx.from.id===adminId?!!session.is_anonymous:false;
+      const anonymous=!!session.is_anonymous;
       const {error:insertError}=await supabase!.from('inbox_messages').insert({
         sender_id:ctx.from.id,
         recipient_id:recipient,
