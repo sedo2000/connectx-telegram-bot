@@ -100,3 +100,20 @@ alter table public.welcome_settings enable row level security;
 alter table public.welcome_editors enable row level security;
 
 -- Server-side bot access only. Never expose SUPABASE_SERVICE_ROLE_KEY to clients.
+
+-- Owner moderation: muted users and pending admin input actions
+create table if not exists public.muted_users (
+  owner_id bigint not null,
+  muted_id bigint not null,
+  created_at timestamptz not null default now(),
+  primary key (owner_id, muted_id),
+  check (owner_id <> muted_id)
+);
+create table if not exists public.admin_action_sessions (
+  admin_id bigint primary key,
+  action text not null check (action in ('block','unblock','mute','unmute')),
+  expires_at timestamptz not null
+);
+create index if not exists muted_users_owner_idx on public.muted_users(owner_id, created_at desc);
+alter table public.muted_users enable row level security;
+alter table public.admin_action_sessions enable row level security;
