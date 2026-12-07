@@ -8,6 +8,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     let telegramApi = false;
+    let webhookActive = false;
+    let pendingUpdateCount = 0;
     let database = false;
     let botUsername: string | undefined;
     if (token) {
@@ -17,7 +19,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
         const payload: any = await response.json();
         telegramApi = response.ok && payload.ok === true;
-        if (telegramApi) botUsername = payload.result?.username;
+        if (telegramApi) {
+          botUsername = payload.result?.username;
+          const webhookResponse = await fetch('https://api.telegram.org/bot' + token + '/getWebhookInfo', {
+            signal: AbortSignal.timeout(8000)
+          });
+          const webhookPayload: any = await webhookResponse.json();
+          const expectedUrl = 'https://connectx-telegram-bot.vercel.app/api/webhook';
+          webhookActive = webhookResponse.ok && webhookPayload.ok === true && webhookPayload.result?.url === expectedUrl;
+          pendingUpdateCount = Number(webhookPayload.result?.pending_update_count || 0);
+        }
       } catch (error) {
         console.error('health telegram check', error);
       }
@@ -33,12 +44,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
     const configured = Boolean(token && process.env.ADMIN_ID && process.env.WEBHOOK_SECRET && supabaseUrl && supabaseKey);
-    res.statusCode = telegramApi && database && configured ? 200 : 503;
+    res.statusCode = telegramApi && webhookActive && database && configured ? 200 : 503;
     return res.end(JSON.stringify({
-      ok: telegramApi && database && configured,
+      ok: telegramApi && webhookActive && database && configured,
       service: 'ConnectX Telegram Bot',
-      status: telegramApi && database && configured ? 'ready' : 'needs_configuration',
-      checks: { configured, telegramApi, database },
+      status: telegramApi && webhookActive && database && configured ? 'ready' : 'needs_configuration',
+      checks: { configured, telegramApi, webhookActive, database },
+      pendingUpdateCount,
       ...(botUsername ? { botUsername } : {})
     }));
   }
