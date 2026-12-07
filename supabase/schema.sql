@@ -1,10 +1,18 @@
+-- ConnectX database schema (safe to run more than once)
 create table if not exists public.users (
   telegram_id bigint primary key,
   username text,
+  first_name text,
   language text not null default 'en',
+  privacy_mode text not null default 'anonymous' check (privacy_mode in ('anonymous','direct')),
+  is_blocked boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.users add column if not exists first_name text;
+alter table public.users add column if not exists privacy_mode text not null default 'anonymous';
+alter table public.users add column if not exists is_blocked boolean not null default false;
 
 create table if not exists public.inbox_messages (
   id bigint generated always as identity primary key,
@@ -12,18 +20,49 @@ create table if not exists public.inbox_messages (
   recipient_id bigint,
   telegram_message_id bigint not null,
   content_type text not null default 'other',
+  is_anonymous boolean not null default true,
+  status text not null default 'delivered',
   created_at timestamptz not null default now()
 );
+alter table public.inbox_messages add column if not exists recipient_id bigint;
+alter table public.inbox_messages add column if not exists is_anonymous boolean not null default true;
+alter table public.inbox_messages add column if not exists status text not null default 'delivered';
 
 create table if not exists public.message_sessions (
   sender_id bigint primary key,
   recipient_id bigint not null,
+  is_anonymous boolean not null default true,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '30 minutes')
+);
+alter table public.message_sessions add column if not exists is_anonymous boolean not null default true;
+alter table public.message_sessions add column if not exists expires_at timestamptz not null default (now() + interval '30 minutes');
+
+create table if not exists public.blocked_users (
+  owner_id bigint not null,
+  blocked_id bigint not null,
+  created_at timestamptz not null default now(),
+  primary key (owner_id, blocked_id),
+  check (owner_id <> blocked_id)
+);
+
+create table if not exists public.message_reports (
+  id bigint generated always as identity primary key,
+  reporter_id bigint not null,
+  reported_id bigint not null,
+  message_id bigint,
+  reason text,
   created_at timestamptz not null default now()
 );
 
 create index if not exists inbox_messages_sender_idx on public.inbox_messages(sender_id);
 create index if not exists inbox_messages_recipient_idx on public.inbox_messages(recipient_id);
+create index if not exists inbox_messages_created_idx on public.inbox_messages(created_at desc);
+create index if not exists message_sessions_recipient_idx on public.message_sessions(recipient_id);
+create index if not exists reports_created_idx on public.message_reports(created_at desc);
 
 alter table public.users enable row level security;
 alter table public.inbox_messages enable row level security;
 alter table public.message_sessions enable row level security;
+alter table public.blocked_users enable row level security;
+alter table public.message_reports enable row level security;
