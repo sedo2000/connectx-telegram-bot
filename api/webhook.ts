@@ -56,6 +56,12 @@ if (bot) {
   bot.command('start', async ctx => {
     const payload=ctx.match?.trim();
     await ensureUser(ctx);
+    if(payload?.startsWith('u_')){
+      const recipient=Number(payload.slice(2));
+      if(recipient && recipient!==ctx.from.id){
+        await supabase?.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient},{onConflict:'sender_id'});
+      }
+    }
     const existing=await getUser(ctx.from.id);
     if(!existing?.language){
       await ctx.reply(t('en','choose'),{reply_markup:languageKeyboard()});
@@ -64,7 +70,7 @@ if (bot) {
     if(payload?.startsWith('u_')){
       const recipient=Number(payload.slice(2));
       if(recipient && recipient!==ctx.from.id){
-        await ctx.reply('Send your message now. Text, photos, videos, voice notes, files and supported Telegram media are welcome.');
+        await ctx.reply('Send your message now. Text, photos, videos, voice notes, files and supported Telegram media are welcome. Use /stop to end this message session.');
         return;
       }
     }
