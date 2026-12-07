@@ -120,6 +120,7 @@ if (bot) {
     await ctx.reply('Send your reply now. Use /stop to finish.');
   });
   bot.command('stop',async ctx=>{
+    if(!ctx.from) return;
     await supabase?.from('message_sessions').delete().eq('sender_id',ctx.from.id);
     await ctx.reply('Message session ended.');
   });
