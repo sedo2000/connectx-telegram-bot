@@ -272,7 +272,8 @@ if(bot){
     await ctx.answerCallbackQuery();
     await ctx.reply('💌 قسم الاعترافات\nأنشئ رابطك الخاص لاستقبال الاعترافات، أو أرسل اعترافاً مجهولاً.',{reply_markup:coloredKeyboard([
       [{text:'🔗 إنشاء رابط اعترافاتي',data:'confession:create',style:'success'}],
-      [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'primary'}]
+      [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'primary'}],
+      [{text:'⬅️ رجوع للقائمة',data:'home',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]
     ])});
   });
   bot.callbackQuery('confession:create',async ctx=>{
@@ -288,7 +289,8 @@ if(bot){
     const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('💌 أرسل لي اعترافاً مجهولاً عبر Blueberry');
     await ctx.reply('💌 تم إنشاء رابط اعترافاتك! استخدم النسخ أو المشاركة لنشره.',{reply_markup:coloredKeyboard([
       [{text:'📋 نسخ رابط الاعترافات',copy_text:{text:link},style:'success'}],
-      [{text:'📤 مشاركة الرابط',url:share,style:'primary'}]
+      [{text:'📤 مشاركة الرابط',url:share,style:'primary'}],
+      [{text:'⬅️ رجوع للاعترافات',data:'confessions',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]
     ])});
   });
   bot.callbackQuery('confession:link_send',async ctx=>{
@@ -306,7 +308,8 @@ if(bot){
     await ctx.answerCallbackQuery();
     await ctx.reply('🎮 الألعاب والتحديات والأسئلة\\nاختر ما تريد تجربته:',{reply_markup:coloredKeyboard([
       [{text:'❓ سؤال عشوائي',data:'play:question',style:'primary'}],
-      [{text:'🎯 تحدٍ عشوائي',data:'play:challenge',style:'success'}]
+      [{text:'🎯 تحدٍ عشوائي',data:'play:challenge',style:'success'}],
+      [{text:'⬅️ رجوع للقائمة',data:'home',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]
     ])});
   });
   bot.callbackQuery(/^play:(question|challenge)$/,async ctx=>{
@@ -414,7 +417,9 @@ if(bot){
       await ctx.reply('🧠 إدارة بنك الأسئلة والتحديات\\nأضف محتوى ليظهر للمستخدمين في قسم الألعاب والأسئلة.',{reply_markup:coloredKeyboard([
         [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'}],
         [{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],
-        [{text:'📚 عرض المحتوى',data:'admin:list_questions',style:'primary'}]
+        [{text:'📚 عرض الكل',data:'admin:list_questions',style:'primary'}],
+        [{text:'❓ حذف سؤال',data:'admin:list_question_only',style:'danger'},{text:'🎯 حذف تحدٍ',data:'admin:list_challenge_only',style:'danger'}],
+        [{text:'⬅️ لوحة المطور',data:'admin:back',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]
       ])});return;
     }
     if(action==='add_question'||action==='add_challenge'){
@@ -422,10 +427,13 @@ if(bot){
       await ctx.reply(action==='add_question'?'أرسل نص السؤال الجديد الآن.':'أرسل نص التحدي الجديد الآن.\\nسيظهر للمستخدمين في قسم الألعاب والأسئلة.');
       return;
     }
-    if(action==='list_questions'){
-      const {data,error}=await supabase!.from('blueberry_questions').select('id,kind,body,active').order('created_at',{ascending:false}).limit(30);
+    if(action==='list_questions'||action==='list_question_only'||action==='list_challenge_only'){
+      let query=supabase!.from('blueberry_questions').select('id,kind,body,active').eq('active',true).order('created_at',{ascending:false}).limit(30);
+      if(action==='list_question_only') query=query.eq('kind','question');
+      if(action==='list_challenge_only') query=query.eq('kind','challenge');
+      const {data,error}=await query;
       if(error){await ctx.reply('تعذر تحميل الأسئلة.');return;}
-      if(!data?.length){await ctx.reply(action==='list_question_only'?'لا توجد أسئلة للحذف.':action==='list_challenge_only'?'لا توجد تحديات للحذف.':'لا توجد أسئلة أو تحديات بعد.',{reply_markup:coloredKeyboard([[{text:'⬅️ رجوع',data:'admin:questions',style:'primary'}]])});return;}
+      if(!data?.length){await ctx.reply(action==='list_question_only'?'لا توجد أسئلة للحذف.':action==='list_challenge_only'?'لا توجد تحديات للحذف.':'لا توجد أسئلة أو تحديات بعد.',{reply_markup:coloredKeyboard([[{text:'⬅️ رجوع',data:'admin:questions',style:'primary'},{text:'🗑️ حذف الرسالة',data:'ui:delete',style:'danger'}]])});return;}
       for(const item of data){
         await ctx.reply((item.kind==='question'?'❓ سؤال: ':'🎯 تحدٍ: ')+item.body,{reply_markup:coloredKeyboard([[{text:'🗑️ حذف '+(item.kind==='question'?'السؤال':'التحدي'),data:'admin:delete_content:'+item.id,style:'danger'}],[{text:'⬅️ رجوع',data:'admin:questions',style:'primary'}]])});
       }return;
