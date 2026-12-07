@@ -1,40 +1,50 @@
 # ConnectX Telegram Bot
 
-A multilingual Telegram communication bot starter built with TypeScript, grammY, Supabase and Vercel.
+ConnectX is a multilingual Telegram communication bot built with TypeScript, grammY, Supabase and Vercel.
 
-## Included in this first foundation
-- Language selection with 20 available language choices.
-- Personal deep-link entry points.
-- Telegram message relay foundation for text and supported media.
-- Telegram Stars donation invoices (XTR).
-- Developer-only `/admin` entry point.
-- Supabase-backed user and inbox metadata.
-- Vercel webhook endpoint at `/api/webhook` and health endpoint at `/api/health`.
+## Current features
+- First-use language selection with 20 language options.
+- Personal deep links: `https://t.me/<bot>?start=u_<telegram_id>`.
+- Sender chooses anonymous or identity-visible delivery for each conversation.
+- Text and Telegram media relay through Telegram's `copyMessage` API where the Bot API supports copying that message type.
+- Inbox metadata plus replay of the copied message content.
+- Reply sessions with a separate anonymous/identity-visible choice.
+- Block and unblock users, including a personal blocked-users list.
+- Report users from inbox; private developer moderation commands.
+- Telegram Stars support invoices in XTR.
+- Supabase persistence for users, inbox messages, sessions, blocks and reports.
+- Vercel health endpoint and webhook endpoint.
 
-## Required Vercel Environment Variables
-Set these in **Project → Settings → Environment Variables**:
+## Admin commands
+Only the configured `ADMIN_ID` can use these commands in a private chat:
+- `/admin` — overview and moderation summary.
+- `/reports` — list recent open reports.
+- `/resolve <report_id>` — resolve a report.
+- `/ban <user_id>` and `/unban <user_id>` — platform-level user moderation.
 
+## User commands
+- `/start` — start or open the personal link.
+- `/stop` — end the active sending session.
+- `/unblock <user_id>` — remove a user from your block list.
+
+## Required Vercel environment variables
+Set these in **Project → Settings → Environment Variables** for Production:
 - `BOT_TOKEN` — token from @BotFather.
 - `ADMIN_ID` — your numeric Telegram user ID.
 - `WEBHOOK_SECRET` — random Telegram-compatible secret (5–256 characters).
 - `SUPABASE_URL` — Supabase project URL.
 - `SUPABASE_SERVICE_ROLE_KEY` — Supabase service-role key. Keep it secret; never expose it in client code.
 
-Optional: `BOT_USERNAME`, `PUBLIC_BOT_NAME`.
-
 Never commit a real `.env` file or credentials.
 
 ## Database
-Run `supabase/schema.sql` in the Supabase SQL Editor before using the bot.
+The production Supabase project uses `supabase/schema.sql`. The schema is safe to apply more than once. All tables have Row Level Security enabled; the bot uses the service-role key only on the server.
 
-## Deployment
-1. Connect this GitHub repository to Vercel.
-2. Add the environment variables above to Production, Preview and Development as needed.
-3. Deploy.
-4. Set Telegram's webhook to `https://YOUR-VERCEL-DOMAIN/api/webhook` using Telegram's `setWebhook` method and pass the same `WEBHOOK_SECRET` as `secret_token`.
-5. Verify `https://YOUR-VERCEL-DOMAIN/api/health`.
+## Deployment and webhook
+- Production domain: `https://connectx-telegram-bot.vercel.app`
+- Health: `GET /api/health`
+- Deep diagnostics: `GET /api/health?deep=1` (checks Telegram Bot API credentials and Supabase connectivity without returning secrets).
+- Telegram webhook: `POST /api/webhook`; requests must include Telegram's `X-Telegram-Bot-Api-Secret-Token` matching `WEBHOOK_SECRET`.
 
-## Important
-Vercel serverless functions are stateless. Persistent user and message metadata belongs in Supabase. Telegram Stars invoices use currency `XTR`; no payment provider token is required for Stars.
-
-This is the initial repository foundation, not the complete production feature set. Full reply threading, inbox browsing, block/report controls, complete translations, and the final privacy-mode UX remain planned work.
+## Important limitations
+Telegram's Bot API cannot copy every service or protected message type. Unsupported message types may fail to relay. Albums are currently relayed as individual message updates rather than a single grouped album. The bot is a serverless webhook application; persistent state belongs in Supabase, not local files.
