@@ -35,6 +35,7 @@ async function configureCommands(){
     {command:'unblock',description:'إلغاء حظر مستخدم'}
   ];
   await bot.api.setMyCommands(userCommands as any,{scope:{type:'default'} as any});
+  await bot.api.setMyCommands(userCommands as any,{scope:{type:'all_private_chats'} as any});
   if(adminId>0){
     const adminCommands=[
       ...userCommands,
@@ -236,11 +237,6 @@ if(bot){
     for(const item of data){
       const sender=Number(item.sender_id);
       const who=item.is_anonymous?'Anonymous sender':'User '+sender;
-      try{
-        await bot.api.copyMessage(ctx.from.id,ctx.from.id,Number(item.telegram_message_id));
-      }catch(error){
-        console.error('inbox message replay',error);
-      }
       const kb=new InlineKeyboard().text('↩️ '+tr(lang,'reply'), 'reply:'+sender).text('🚫 '+tr(lang,'block'),'block:'+sender).row().text('⚠️ '+tr(lang,'report'),'report:'+sender);
       await ctx.reply('💌 '+who+' · '+item.content_type+' · '+new Date(item.created_at).toLocaleString(),{reply_markup:kb});
     }
