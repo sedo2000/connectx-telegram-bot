@@ -235,6 +235,9 @@ if(bot){
       await sendOrEditStartPanel(ctx,'🫐 القائمة الرئيسية',homeKeyboard(lang));
       return;
     }
+    if(confessionOwner){
+      await sendOrEditStartPanel(ctx,'💌 وصلت إلى رابط اعتراف خاص. يمكنك إرسال اعتراف مجهول لصاحب الرابط.',coloredKeyboard([[{text:'💖 إرسال اعتراف',data:'confession:link_send',style:'success'}]])); return;
+    }
     if(referralOwner){
       await sendOrEditStartPanel(ctx,'💖 تريد إرسال استشارة إلى صاحب هذا الرابط؟',askLinkKeyboard(referralOwner));
       return;
