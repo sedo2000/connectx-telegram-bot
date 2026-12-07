@@ -44,7 +44,7 @@ async function configureCommands(){
 
 async function getUser(id:number) {
   if(!supabase) return null;
-  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id,consultation_code').eq('telegram_id',id).maybeSingle();
+  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id,consultation_code,last_start_message_id,last_start_at').eq('telegram_id',id).maybeSingle();
   if(error) console.error('getUser',error.message);
   return data;
 }
@@ -66,6 +66,7 @@ function langKeyboard():any{
 function homeKeyboard(lang:string):any{
   return coloredKeyboard([
     [{text:'🫐 شاورني',data:'consult',style:'success'}],
+    [{text:'💌 الاعترافات',data:'confessions',style:'primary'},{text:'🎮 الألعاب والأسئلة',data:'games',style:'primary'}],
     [{text:'⭐ '+tr(lang,'donate'),data:'donate',style:'success'},{text:'🌐 '+tr(lang,'language'),data:'change_language',style:'primary'}]
   ]);
 }
@@ -93,6 +94,7 @@ function adminKeyboard():any{
     [{text:'🧹 مسح قائمة المحظورين',data:'admin:clearblocked',style:'danger'}],
     [{text:'🧹 مسح قائمة المكتومين',data:'admin:clearmuted',style:'danger'}],
     [{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الترحيب',data:'admin:resetwelcome',style:'danger'}],
+    [{text:'🧠 إدارة الأسئلة والتحديات',data:'admin:questions',style:'success'}],
     [{text:'⚙️ أقسام الإعدادات',data:'admin:settings',style:'primary'}]
   ]);
 }
@@ -171,7 +173,7 @@ async function sendWelcome(ctx:any,ownerId:number,lang:string){
     const global=await supabase!.from('welcome_settings').select('message_text,media_type,file_id,caption').eq('owner_id',0).maybeSingle();
     cfg=global.data;
   }
-  if(!cfg){await ctx.reply(tr(lang,'welcomeFallback'),{reply_markup:homeKeyboard(lang)});return;}
+  if(!cfg){await ctx.reply(tr(lang,'welcomeFallback'));return;}
   const fallback=cfg.message_text||cfg.caption||tr(lang,'welcomeFallback');
   try{
     switch(cfg.media_type){
@@ -187,7 +189,7 @@ async function sendWelcome(ctx:any,ownerId:number,lang:string){
     }
     if(cfg.media_type && cfg.message_text && cfg.message_text!==cfg.caption) await ctx.reply(cfg.message_text);
   }catch(error){console.error('welcome media delivery',error);await ctx.reply(fallback);}
-  await ctx.reply(tr(lang,'welcome'),{reply_markup:homeKeyboard(lang)});
+  await ctx.reply(tr(lang,'welcome'));
 }
 async function startSession(ctx:any,recipient:number,isAnonymous:boolean){
   const {error}=await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:recipient,is_anonymous:isAnonymous,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
@@ -196,6 +198,19 @@ async function startSession(ctx:any,recipient:number,isAnonymous:boolean){
   await ctx.reply(tr(user?.language||'ar','session'));
 }
 if(bot){
+  async function sendOrEditStartPanel(ctx:any,text:string,keyboard:any){
+    const user=await getUser(ctx.from.id);
+    const previous=Number(user?.last_start_message_id||0);
+    if(previous>0){
+      try{
+        await bot!.api.editMessageText(ctx.chat.id,previous,text,{reply_markup:keyboard});
+        await supabase!.from('users').update({last_start_at:new Date().toISOString()}).eq('telegram_id',ctx.from.id);
+        return;
+      }catch(error){console.error('start panel edit fallback',error);}
+    }
+    const sent=await ctx.reply(text,{reply_markup:keyboard});
+    await supabase!.from('users').update({last_start_message_id:sent.message_id,last_start_at:new Date().toISOString()}).eq('telegram_id',ctx.from.id);
+  }
   bot.command('start',async ctx=>{
     if(!ctx.from||ctx.chat.type!=='private')return;
     await saveUser(ctx.from);
@@ -209,24 +224,31 @@ if(bot){
       }
     }
     const user=await getUser(ctx.from.id);
-    if(!user?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
+    const isFirstStart=!Number(user?.last_start_message_id||0);
+    if(!user?.language_selected){
+      await sendOrEditStartPanel(ctx,tr('ar','choose'),langKeyboard());
+      return;
+    }
     const lang=user.language||'ar';
     if(ctx.from.id===adminId){
-      await ctx.reply('🫐 أهلاً بك في لوحة تحكم Blueberry');
-      await showAdminPanel(ctx);
-      await ctx.reply('🫐 القائمة الرئيسية',{reply_markup:homeKeyboard(lang)});
+      if(isFirstStart) await showAdminPanel(ctx);
+      await sendOrEditStartPanel(ctx,'🫐 القائمة الرئيسية',homeKeyboard(lang));
       return;
     }
     if(referralOwner){
-      await ctx.reply('💖 تريد إرسال استشارة إلى صاحب هذا الرابط؟',{reply_markup:askLinkKeyboard(referralOwner)});
+      await sendOrEditStartPanel(ctx,'💖 تريد إرسال استشارة إلى صاحب هذا الرابط؟',askLinkKeyboard(referralOwner));
       return;
     }
-    await sendWelcome(ctx,0,lang);
-    await ctx.reply('🫐 القائمة الرئيسية',{reply_markup:homeKeyboard(lang)});
-    await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+    if(isFirstStart){
+      await sendWelcome(ctx,0,lang);
+      await sendOrEditStartPanel(ctx,'🫐 القائمة الرئيسية',homeKeyboard(lang));
+      await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
+      return;
+    }
+    await sendOrEditStartPanel(ctx,'🫐 القائمة الرئيسية',homeKeyboard(lang));
   });
 
-    bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
+      bot.callbackQuery(/^lang:(.+)$/,async ctx=>{
     const lang=ctx.match[1];
     if(!languages.some(x=>x[1]===lang)){await ctx.answerCallbackQuery({text:'لغة غير صالحة'});return;}
     await saveUser(ctx.from,lang);await ctx.answerCallbackQuery({text:'تم حفظ اللغة'});
@@ -236,6 +258,35 @@ if(bot){
       if(u?.pending_recipient_id)await ctx.reply('💖 اضغط الزر لبدء الاستشارة:',{reply_markup:askLinkKeyboard(Number(u.pending_recipient_id))});
       else await ctx.reply(tr(lang,'sendChoice'),{reply_markup:sendModeKeyboard(lang)});
     }
+  });
+  bot.callbackQuery('confessions',async ctx=>{
+    await ctx.answerCallbackQuery();
+    await ctx.reply('💌 قسم الاعترافات\\nأرسل اعترافك بشكل مجهول إلى Blueberry. لا يظهر اسمك في إشعار الاستلام.',{reply_markup:coloredKeyboard([
+      [{text:'💖 إرسال اعتراف مجهول',data:'confession:send',style:'success'}]
+    ])});
+  });
+  bot.callbackQuery('confession:send',async ctx=>{
+    await ctx.answerCallbackQuery();
+    await startSession(ctx,adminId,true);
+  });
+  bot.callbackQuery('games',async ctx=>{
+    await ctx.answerCallbackQuery();
+    await ctx.reply('🎮 الألعاب والتحديات والأسئلة\\nاختر ما تريد تجربته:',{reply_markup:coloredKeyboard([
+      [{text:'❓ سؤال عشوائي',data:'play:question',style:'primary'}],
+      [{text:'🎯 تحدٍ عشوائي',data:'play:challenge',style:'success'}]
+    ])});
+  });
+  bot.callbackQuery(/^play:(question|challenge)$/,async ctx=>{
+    const kind=ctx.match[1];
+    const {data,error}=await supabase!.from('blueberry_questions').select('id,body').eq('kind',kind).eq('active',true).limit(100);
+    await ctx.answerCallbackQuery();
+    if(error){console.error('load game content',error.message);await ctx.reply('تعذر تحميل المحتوى الآن.');return;}
+    if(!data?.length){await ctx.reply(kind==='question'?'لم يضف المطور أسئلة بعد. عُد لاحقاً!':'لم يضف المطور تحديات بعد. عُد لاحقاً!');return;}
+    const item=data[Math.floor(Math.random()*data.length)];
+    await ctx.reply((kind==='question'?'❓ سؤال لك:\\n\\n':'🎯 تحديك:\\n\\n')+item.body,{reply_markup:coloredKeyboard([
+      [{text:'🔄 واحد آخر',data:'play:'+kind,style:'primary'}],
+      [{text:'🏠 القائمة الرئيسية',data:'home',style:'success'}]
+    ])});
   });
   bot.callbackQuery('consult',async ctx=>{
     await ctx.answerCallbackQuery();
@@ -322,6 +373,33 @@ if(bot){
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     const action=ctx.match[1]; await ctx.answerCallbackQuery();
     if(action==='stats'){await showAdminPanel(ctx);return;}
+    if(action==='questions'){
+      await ctx.reply('🧠 إدارة بنك الأسئلة والتحديات\\nأضف محتوى ليظهر للمستخدمين في قسم الألعاب والأسئلة.',{reply_markup:coloredKeyboard([
+        [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'}],
+        [{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],
+        [{text:'📚 عرض المحتوى',data:'admin:list_questions',style:'primary'}]
+      ])});return;
+    }
+    if(action==='add_question'||action==='add_challenge'){
+      await supabase!.from('admin_content_sessions').upsert({admin_id:adminId,action,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'admin_id'});
+      await ctx.reply(action==='add_question'?'أرسل نص السؤال الجديد الآن.':'أرسل نص التحدي الجديد الآن.\\nسيظهر للمستخدمين في قسم الألعاب والأسئلة.');
+      return;
+    }
+    if(action==='list_questions'){
+      const {data,error}=await supabase!.from('blueberry_questions').select('id,kind,body,active').order('created_at',{ascending:false}).limit(30);
+      if(error){await ctx.reply('تعذر تحميل الأسئلة.');return;}
+      if(!data?.length){await ctx.reply('لا توجد أسئلة أو تحديات بعد.');return;}
+      for(const item of data){
+        await ctx.reply((item.kind==='question'?'❓ ':'🎯 ')+item.body,{reply_markup:coloredKeyboard([[{text:item.active?'🗑️ حذف':'تم الحذف',data:'admin:delete_content:'+item.id,style:'danger'}]])});
+      }return;
+    }
+    if(action.startsWith('delete_content:')){
+      const id=Number(action.split(':')[1]);
+      if(!Number.isSafeInteger(id)||id<=0){await ctx.reply('معرّف غير صالح.');return;}
+      const {error}=await supabase!.from('blueberry_questions').update({active:false}).eq('id',id);
+      await ctx.reply(error?'تعذر حذف المحتوى.':'تم حذف المحتوى من قائمة المستخدمين.');
+      return;
+    }
     if(action==='inbox'){await ctx.reply('📥 الرسائل الواردة: استخدم الأزرار الموجودة أسفل إشعارات الرسائل.');return;}
     if(action==='reports'){await ctx.reply('لعرض البلاغات اضغط /reports');return;}
     if(action==='users'){const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});await ctx.reply('👥 إجمالي المستخدمين: '+(count??0)+'\\nللحظر: /ban USER_ID\\nلرفع الحظر: /unban USER_ID');return;}
@@ -506,6 +584,17 @@ if(bot){
       }
       if(pending.data) await supabase!.from('admin_action_sessions').delete().eq('admin_id',adminId);
     }
+    const contentSession=await supabase!.from('admin_content_sessions').select('action,expires_at').eq('admin_id',adminId).maybeSingle();
+    if(ctx.from.id===adminId && contentSession.data && new Date(contentSession.data.expires_at).getTime()>Date.now()){
+      const body=String(msg.text||msg.caption||'').trim();
+      if(!body){await ctx.reply('أرسل نصاً صالحاً من فضلك.');return;}
+      const kind=contentSession.data.action==='add_challenge'?'challenge':'question';
+      const {error}=await supabase!.from('blueberry_questions').insert({kind,body,created_by:adminId,active:true});
+      await supabase!.from('admin_content_sessions').delete().eq('admin_id',adminId);
+      await ctx.reply(error?'تعذر حفظ المحتوى.':'✅ تمت إضافة '+(kind==='question'?'السؤال':'التحدي')+' بنجاح، وسيظهر للمستخدمين.',{reply_markup:coloredKeyboard([[{text:'🧠 العودة لإدارة الأسئلة',data:'admin:questions',style:'primary'}]])});
+      return;
+    }
+    if(ctx.from.id===adminId && contentSession.data) await supabase!.from('admin_content_sessions').delete().eq('admin_id',adminId);
     const editorResult=await supabase!.from('welcome_editors').select('owner_id,expires_at').eq('user_id',ctx.from.id).maybeSingle();
     const editor=editorResult.data;
     if(editor && new Date(editor.expires_at).getTime()>Date.now()){
@@ -577,13 +666,18 @@ if(bot){
     }
 
     try{
-      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
+      let copied:any;
+      if(ownerReply){
+        copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
+      }else{
+        copied={message_id:0};
+      }
       const type=messageType(msg);
       const anonymous=!!session.is_anonymous;
       const {error:insertError}=await supabase!.from('inbox_messages').insert({
         sender_id:ctx.from.id,
         recipient_id:recipient,
-        telegram_message_id:copied.message_id,
+        telegram_message_id:ownerReply?copied.message_id:msg.message_id,
         content_type:type,
         is_anonymous:anonymous,
         status:'delivered'
@@ -599,12 +693,13 @@ if(bot){
       }else{
         const isAnon=!!session.is_anonymous;
         const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
-        const notice=isAnon?'📩 رسالة جديدة من مرسل مجهول\\nالنوع: '+type:'📩 رسالة جديدة من <a href="tg://user?id='+ctx.from.id+'">'+senderName+'</a>\\nالنوع: '+type;
+        const notice='💮 وصلت لك رسالة جديدة\\n\\n💖 المحتوى\\n↓↓↓';
         const keyboard=coloredKeyboard([
           [{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],
           [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
         ]);
-        await bot!.api.sendMessage(adminId,notice,{parse_mode:'HTML',reply_markup:keyboard});
+        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
+        await bot!.api.copyMessage(adminId,ctx.chat.id,msg.message_id,{reply_markup:await donationKeyboard()});
         await ctx.reply(tr(sender.language||'ar','sent'),{reply_markup:await donationKeyboard()});
       }
     }catch(error){
