@@ -397,13 +397,13 @@ if(bot){
 
     const sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
     let session:any=sessionResult.data;
-    if(ctx.from.id!==adminId && (!session || new Date(session.expires_at).getTime()<Date.now())){
-      session={sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()};
-      const {error}=await supabase!.from('message_sessions').upsert(session,{onConflict:'sender_id'});
-      if(error){console.error('create inbound session',error.message);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
-    }
     if(!session || new Date(session.expires_at).getTime()<Date.now()){
-      await ctx.reply('لا توجد محادثة رد نشطة. اختر زر «رد» من إشعار رسالة واردة.');
+      if(ctx.from.id!==adminId){
+        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
+        await ctx.reply(tr(sender.language||'ar','sendChoice'),{reply_markup:sendModeKeyboard(sender.language||'ar')});
+      }else{
+        await ctx.reply('لا توجد محادثة رد نشطة. اختر زر «رد» من إشعار رسالة واردة.');
+      }
       return;
     }
 
