@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import webhookHandler from './api/webhook';
 import healthHandler from './api/health';
-import activateHandler from './api/activate';
 
 // Vercel's Node runtime supplies native Node response objects here.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -11,9 +10,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (pathname === '/api/webhook') {
     return webhookHandler(req, res);
-  }
-  if (pathname === '/api/activate') {
-    return activateHandler(req, res);
   }
   res.statusCode = 404;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
