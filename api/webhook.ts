@@ -30,8 +30,6 @@ async function configureCommands(){
   const userCommands=[
     {command:'start',description:'بدء استخدام ConnectX'},
     {command:'stop',description:'إنهاء جلسة الإرسال'},
-    {command:'mywelcome',description:'تخصيص ترحيب رابطك الشخصي'},
-    {command:'resetwelcome',description:'إعادة الترحيب الافتراضي'},
     {command:'unblock',description:'إلغاء حظر مستخدم'}
   ];
   await bot.api.setMyCommands(userCommands as any,{scope:{type:'default'} as any});
@@ -328,31 +326,61 @@ if(bot){
     const editor=editorResult.data;
     if(editor && new Date(editor.expires_at).getTime()>Date.now()){
       try{
-        await saveWelcome(Number(editor.owner_id),msg);
-        await supabase!.from('welcome_editors').delete().eq('user_id',ctx.from.id);
-        await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','welcomeSaved'));
-      }catch(error){console.error('save welcome',error);await ctx.reply('تعذر حفظ الترحيب.');}
+      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
+      const type=messageType(msg);
+      const {error:insertError}=await supabase!.from('inbox_messages').insert({
+        sender_id:ctx.from.id,recipient_id:recipient,telegram_message_id:copied.message_id,
+        content_type:type,is_anonymous:ctx.from.id===adminId?!!session.is_anonymous:false,status:'delivered'
+      });
+      if(insertError) throw insertError;
+      if(ctx.from.id===adminId){
+        const owner=await getUser(adminId);
+        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك ConnectX'));
+        const notice=session.is_anonymous?'💌 وصلك رد مجهول من مالك ConnectX':'💌 وصلك رد من '+identity;
+        await bot!.api.sendMessage(recipient,notice);
+        await ctx.reply('تم إرسال الرد بنجاح.');
+      }else{
+        const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
+        const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\\nالنوع: '+type;
+        const keyboard=coloredKeyboard([[{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],[{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]]);
+        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
+        await ctx.reply(tr(sender.language||'ar','sent'));
+      }
+    }catch(error){console.error('save welcome',error);await ctx.reply('تعذر حفظ الترحيب.');}
       return;
     }
     if(msg.text?.startsWith('/')) return;
     let sender=await getUser(ctx.from.id);
     if(!sender){await saveUser(ctx.from);sender=await getUser(ctx.from.id);}
     if(!sender?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
-    if(ctx.from.id===adminId){
-      await ctx.reply('لا توجد محادثة رد نشطة. استخدم زر «رد» من إشعار رسالة واردة.');
-      return;
-    }
     let sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
     let session=sessionResult.data;
-    if(!session || new Date(session.expires_at).getTime()<Date.now()){
+    if(ctx.from.id!==adminId && (!session || new Date(session.expires_at).getTime()<Date.now())){
       await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
       session={sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()};
     }
+    if(!session || new Date(session.expires_at).getTime()<Date.now()){
+      await ctx.reply('لا توجد محادثة رد نشطة. اختر زر «رد» من إشعار رسالة واردة.');
+      return;
+    }
     const recipient=Number(session.recipient_id);
-    if(recipient!==adminId){await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
-    if(await isBlocked(recipient,ctx.from.id)){
-      await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
-      await ctx.reply(tr(sender.language||'ar','blocked'));return;
+    if(ctx.from.id===adminId){
+      if(recipient===adminId || !(await ownsConversation(adminId,recipient))){
+        await ctx.reply('انتهت صلاحية المحادثة. اختر زر الرد مجدداً.');
+        await supabase!.from('message_sessions').delete().eq('sender_id',adminId);
+        return;
+      }
+      if(await isBlocked(recipient,adminId)){
+        await ctx.reply('لا يمكن إرسال الرد؛ المستخدم حظر استقبال الرسائل.');
+        await supabase!.from('message_sessions').delete().eq('sender_id',adminId);
+        return;
+      }
+    }else{
+      if(recipient!==adminId){await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
+      if(await isBlocked(adminId,ctx.from.id)){
+        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
+        await ctx.reply(tr(sender.language||'ar','blocked'));return;
+      }
     }
     try{
       const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
