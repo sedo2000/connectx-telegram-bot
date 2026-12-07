@@ -81,4 +81,22 @@ alter table public.message_sessions enable row level security;
 alter table public.blocked_users enable row level security;
 alter table public.message_reports enable row level security;
 
+
+create table if not exists public.welcome_settings (
+  owner_id bigint primary key,
+  message_text text,
+  media_type text check (media_type in ('photo','video','animation','document','audio','voice','video_note','sticker') or media_type is null),
+  file_id text,
+  caption text,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.welcome_editors (
+  user_id bigint primary key,
+  owner_id bigint not null,
+  expires_at timestamptz not null
+);
+create index if not exists welcome_editors_expiry_idx on public.welcome_editors(expires_at);
+alter table public.welcome_settings enable row level security;
+alter table public.welcome_editors enable row level security;
+
 -- Server-side bot access only. Never expose SUPABASE_SERVICE_ROLE_KEY to clients.
