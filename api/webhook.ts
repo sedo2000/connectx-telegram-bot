@@ -322,47 +322,42 @@ if(bot){
     if(!ctx.from || ctx.chat.type!=='private') return;
     const msg:any=ctx.message;
     if(msg.successful_payment || msg.invoice || msg.web_app_data) return;
+    if(msg.text?.startsWith('/')) return;
+
     const editorResult=await supabase!.from('welcome_editors').select('owner_id,expires_at').eq('user_id',ctx.from.id).maybeSingle();
     const editor=editorResult.data;
     if(editor && new Date(editor.expires_at).getTime()>Date.now()){
       try{
-      const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
-      const type=messageType(msg);
-      const {error:insertError}=await supabase!.from('inbox_messages').insert({
-        sender_id:ctx.from.id,recipient_id:recipient,telegram_message_id:copied.message_id,
-        content_type:type,is_anonymous:ctx.from.id===adminId?!!session.is_anonymous:false,status:'delivered'
-      });
-      if(insertError) throw insertError;
-      if(ctx.from.id===adminId){
-        const owner=await getUser(adminId);
-        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك ConnectX'));
-        const notice=session.is_anonymous?'💌 وصلك رد مجهول من مالك ConnectX':'💌 وصلك رد من '+identity;
-        await bot!.api.sendMessage(recipient,notice);
-        await ctx.reply('تم إرسال الرد بنجاح.');
-      }else{
-        const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
-        const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\\nالنوع: '+type;
-        const keyboard=coloredKeyboard([[{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],[{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]]);
-        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
-        await ctx.reply(tr(sender.language||'ar','sent'));
+        await saveWelcome(Number(editor.owner_id),msg);
+        await supabase!.from('welcome_editors').delete().eq('user_id',ctx.from.id);
+        await ctx.reply(tr((await getUser(ctx.from.id))?.language||'ar','welcomeSaved'));
+      }catch(error){
+        console.error('save welcome',error);
+        await ctx.reply('تعذر حفظ الترحيب.');
       }
-    }catch(error){console.error('save welcome',error);await ctx.reply('تعذر حفظ الترحيب.');}
       return;
     }
-    if(msg.text?.startsWith('/')) return;
+    if(editor) await supabase!.from('welcome_editors').delete().eq('user_id',ctx.from.id);
+
     let sender=await getUser(ctx.from.id);
     if(!sender){await saveUser(ctx.from);sender=await getUser(ctx.from.id);}
-    if(!sender?.language_selected){await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});return;}
-    let sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
-    let session=sessionResult.data;
+    if(!sender?.language_selected){
+      await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});
+      return;
+    }
+
+    const sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
+    let session:any=sessionResult.data;
     if(ctx.from.id!==adminId && (!session || new Date(session.expires_at).getTime()<Date.now())){
-      await supabase!.from('message_sessions').upsert({sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()},{onConflict:'sender_id'});
       session={sender_id:ctx.from.id,recipient_id:adminId,is_anonymous:false,expires_at:new Date(Date.now()+30*60*1000).toISOString()};
+      const {error}=await supabase!.from('message_sessions').upsert(session,{onConflict:'sender_id'});
+      if(error){console.error('create inbound session',error.message);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
     }
     if(!session || new Date(session.expires_at).getTime()<Date.now()){
       await ctx.reply('لا توجد محادثة رد نشطة. اختر زر «رد» من إشعار رسالة واردة.');
       return;
     }
+
     const recipient=Number(session.recipient_id);
     if(ctx.from.id===adminId){
       if(recipient===adminId || !(await ownsConversation(adminId,recipient))){
@@ -376,31 +371,53 @@ if(bot){
         return;
       }
     }else{
-      if(recipient!==adminId){await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);await ctx.reply(tr(sender.language||'ar','sendFailed'));return;}
+      if(recipient!==adminId){
+        await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
+        await ctx.reply(tr(sender.language||'ar','sendFailed'));
+        return;
+      }
       if(await isBlocked(adminId,ctx.from.id)){
         await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
-        await ctx.reply(tr(sender.language||'ar','blocked'));return;
+        await ctx.reply(tr(sender.language||'ar','blocked'));
+        return;
       }
     }
+
     try{
       const copied=await bot!.api.copyMessage(recipient,ctx.chat.id,msg.message_id);
       const type=messageType(msg);
+      const anonymous=ctx.from.id===adminId?!!session.is_anonymous:false;
       const {error:insertError}=await supabase!.from('inbox_messages').insert({
-        sender_id:ctx.from.id,recipient_id:adminId,telegram_message_id:copied.message_id,
-        content_type:type,is_anonymous:false,status:'delivered'
+        sender_id:ctx.from.id,
+        recipient_id:recipient,
+        telegram_message_id:copied.message_id,
+        content_type:type,
+        is_anonymous:anonymous,
+        status:'delivered'
       });
       if(insertError) throw insertError;
-      const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
-      const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\nالنوع: '+type;
-      const keyboard=coloredKeyboard([[{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],[{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]]);
-      await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
-      await ctx.reply(tr(sender.language||'ar','sent'));
+
+      if(ctx.from.id===adminId){
+        const owner=await getUser(adminId);
+        const identity=process.env.ADMIN_DISPLAY_NAME || (owner?.username?'@'+owner.username:(owner?.first_name||'مالك ConnectX'));
+        const notice=anonymous?'💌 وصلك رد مجهول من مالك ConnectX':'💌 وصلك رد من '+identity;
+        await bot!.api.sendMessage(recipient,notice);
+        await ctx.reply('تم إرسال الرد بنجاح.');
+      }else{
+        const senderName=sender.username?'@'+sender.username:(sender.first_name||'مستخدم تيليجرام');
+        const notice='📩 رسالة جديدة من '+senderName+' (ID: '+ctx.from.id+')\\nالنوع: '+type;
+        const keyboard=coloredKeyboard([
+          [{text:'↩️ رد',data:'reply:'+ctx.from.id,style:'primary'}],
+          [{text:'🚫 حظر',data:'block:'+ctx.from.id,style:'danger'},{text:'⚠️ إبلاغ',data:'report:'+ctx.from.id,style:'danger'}]
+        ]);
+        await bot!.api.sendMessage(adminId,notice,{reply_markup:keyboard});
+        await ctx.reply(tr(sender.language||'ar','sent'));
+      }
     }catch(error){
       console.error('message delivery',error);
       await ctx.reply(tr(sender.language||'ar','sendFailed'));
     }
   });
-
   bot.catch(err=>console.error('ConnectX bot error',err));
 }
 
