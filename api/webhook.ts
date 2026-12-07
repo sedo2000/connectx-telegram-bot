@@ -228,6 +228,7 @@ if(bot){
   });
   bot.callbackQuery(/^block:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
     }
@@ -238,6 +239,7 @@ if(bot){
   });
   bot.callbackQuery(/^report:(\d+)$/,async ctx=>{
     const sender=Number(ctx.match[1]);
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
     if(!sender || sender===ctx.from.id || !(await ownsConversation(ctx.from.id,sender))){
       await ctx.answerCallbackQuery({text:'Message not found'});return;
     }
