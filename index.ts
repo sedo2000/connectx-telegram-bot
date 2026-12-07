@@ -2,8 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import webhookHandler from './api/webhook';
 import healthHandler from './api/health';
 
-// Single Vercel Node entrypoint. Keep routing explicit so both endpoints
-// are served by the same deployed function.
+// Vercel's Node runtime supplies native Node response objects here.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathname = (req.url || '/').split('?')[0];
   if (pathname === '/api/health' || pathname === '/health') {
@@ -12,5 +11,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (pathname === '/api/webhook') {
     return webhookHandler(req, res);
   }
-  return res.status(404).json({ ok: false, error: 'Not found' });
+  res.statusCode = 404;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({ ok: false, error: 'Not found' }));
 }
+
+export const config = { api: { bodyParser: false } };
