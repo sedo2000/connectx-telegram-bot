@@ -162,6 +162,7 @@ if(bot){
     if(adminId) await bot.api.sendMessage(adminId,'⚠️ ConnectX report\\nReporter: '+ctx.from.id+'\\nReported user: '+sender);
   });
   bot.command('stop',async ctx=>{
+    if(!ctx.from) return;
     await supabase!.from('message_sessions').delete().eq('sender_id',ctx.from.id);
     await ctx.reply(tr((await getUser(ctx.from.id))?.language||'en','stopped'));
   });
