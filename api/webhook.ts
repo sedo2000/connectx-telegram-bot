@@ -44,7 +44,7 @@ async function configureCommands(){
 
 async function getUser(id:number) {
   if(!supabase) return null;
-  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id,consultation_code,last_start_message_id,last_start_at').eq('telegram_id',id).maybeSingle();
+  const {data,error}=await supabase.from('users').select('telegram_id,username,first_name,language,language_selected,is_blocked,privacy_mode,pending_recipient_id,consultation_code,confession_code,pending_confession,last_start_message_id,last_start_at').eq('telegram_id',id).maybeSingle();
   if(error) console.error('getUser',error.message);
   return data;
 }
@@ -94,7 +94,7 @@ function adminKeyboard():any{
     [{text:'🧹 مسح قائمة المحظورين',data:'admin:clearblocked',style:'danger'}],
     [{text:'🧹 مسح قائمة المكتومين',data:'admin:clearmuted',style:'danger'}],
     [{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الترحيب',data:'admin:resetwelcome',style:'danger'}],
-    [{text:'🧠 إدارة الأسئلة والتحديات',data:'admin:questions',style:'success'}],
+    [{text:'➕ إضافة سؤال',data:'admin:add_question',style:'success'},{text:'➕ إضافة تحدٍ',data:'admin:add_challenge',style:'success'}],\n    [{text:'🧠 إدارة الأسئلة والتحديات',data:'admin:questions',style:'primary'}],
     [{text:'⚙️ أقسام الإعدادات',data:'admin:settings',style:'primary'}]
   ]);
 }
@@ -225,7 +225,7 @@ if(bot){
     }
     const user=await getUser(ctx.from.id);
     const isFirstStart=!Number(user?.last_start_message_id||0);
-    if(!user?.language_selected){
+    let confessionOwner:number|null=null;\n    if(payload && /^[A-Za-z0-9_-]{8,16}$/.test(payload)){\n      const {data:owner}=await supabase!.from('users').select('telegram_id').eq('confession_code',payload).maybeSingle();\n      if(owner?.telegram_id && Number(owner.telegram_id)!==ctx.from.id){ confessionOwner=Number(owner.telegram_id); await supabase!.from('users').update({pending_recipient_id:confessionOwner,pending_confession:true}).eq('telegram_id',ctx.from.id); }\n    }\n    if(!user?.language_selected){
       await sendOrEditStartPanel(ctx,tr('ar','choose'),langKeyboard());
       return;
     }
