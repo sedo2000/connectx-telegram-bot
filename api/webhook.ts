@@ -228,15 +228,20 @@ if(bot){
 }
 
 export default async function handler(req:any,res:any){
-  if(req.method!=='POST') return res.status(405).json({ok:false,error:'Method not allowed'});
-  if(!token || !bot) return res.status(500).json({ok:false,error:'BOT_TOKEN is not configured'});
-  if(!supabase) return res.status(500).json({ok:false,error:'Supabase environment variables are not configured'});
-  if(!secret || req.headers['x-telegram-bot-api-secret-token']!==secret) return res.status(401).json({ok:false,error:'Unauthorized webhook'});
+  const respond=(status:number,body:Record<string,unknown>)=>{
+    res.statusCode=status;
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    res.end(JSON.stringify(body));
+  };
+  if(req.method!=='POST') return respond(405,{ok:false,error:'Method not allowed'});
+  if(!token || !bot) return respond(500,{ok:false,error:'BOT_TOKEN is not configured'});
+  if(!supabase) return respond(500,{ok:false,error:'Supabase environment variables are not configured'});
+  if(!secret || req.headers['x-telegram-bot-api-secret-token']!==secret) return respond(401,{ok:false,error:'Unauthorized webhook'});
   try{
     const callback=webhookCallback(bot,'https');
     await callback(req,res);
   }catch(error){
     console.error('ConnectX webhook error',error);
-    if(!res.headersSent) return res.status(200).json({ok:true});
+    if(!res.headersSent) respond(200,{ok:true});
   }
 }
