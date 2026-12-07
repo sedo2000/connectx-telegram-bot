@@ -119,6 +119,20 @@ async function isBlocked(owner:number,sender:number){
   if(usersError) console.error('isBlocked users',usersError.message);
   return !!relation || !!users?.some((u:any)=>u.is_blocked);
 }
+async function getPunishment(userId:number):Promise<'banned'|'blocked'|'muted'|null>{
+  const [{data:user,error:userError},{data:block,error:blockError},{data:mute,error:muteError}]=await Promise.all([
+    supabase!.from('users').select('is_blocked').eq('telegram_id',userId).maybeSingle(),
+    supabase!.from('blocked_users').select('blocked_id').eq('owner_id',adminId).eq('blocked_id',userId).maybeSingle(),
+    supabase!.from('muted_users').select('muted_id').eq('owner_id',adminId).eq('muted_id',userId).maybeSingle()
+  ]);
+  if(userError) console.error('punishment user lookup',userError.message);
+  if(blockError) console.error('punishment block lookup',blockError.message);
+  if(muteError) console.error('punishment mute lookup',muteError.message);
+  if(user?.is_blocked) return 'banned';
+  if(block) return 'blocked';
+  if(mute) return 'muted';
+  return null;
+}
 async function ownsConversation(owner:number,sender:number){
   const {data,error}=await supabase!.from('inbox_messages').select('id').eq('recipient_id',owner).eq('sender_id',sender).limit(1).maybeSingle();
   if(error) console.error('ownsConversation',error.message);
@@ -247,7 +261,42 @@ if(bot){
     if(action==='users'){const {count}=await supabase!.from('users').select('*',{count:'exact',head:true});await ctx.reply('👥 إجمالي المستخدمين: '+(count??0)+'\\nللحظر: /ban USER_ID\\nلرفع الحظر: /unban USER_ID');return;}
     if(action==='setwelcome'){await supabase!.from('welcome_editors').upsert({user_id:adminId,owner_id:0,expires_at:new Date(Date.now()+10*60*1000).toISOString()},{onConflict:'user_id'});await ctx.reply(tr((await getUser(adminId))?.language||'ar','welcomePrompt'));return;}
     if(action==='resetwelcome'){const {error}=await supabase!.from('welcome_settings').delete().eq('owner_id',0);await ctx.reply(error?'تعذر إعادة الترحيب.':'تمت إعادة الترحيب الافتراضي.');return;}
-    if(action==='settings'){await ctx.reply('⚙️ إعدادات المطور\\n/setwelcome لتعديل الترحيب\\n/resetwelcome لإعادته');return;}
+    if(action==='settings'){
+      await ctx.reply('⚙️ أقسام إعدادات Blueberry',{reply_markup:coloredKeyboard([
+        [{text:'🛡️ إدارة الحماية',data:'admin:security',style:'primary'}],
+        [{text:'💬 إعدادات الرسائل',data:'admin:messages',style:'primary'}],
+        [{text:'👋 إعدادات الترحيب',data:'admin:welcome',style:'success'}],
+        [{text:'🔔 إعدادات الإشعارات',data:'admin:notifications',style:'primary'}],
+        [{text:'⬅️ لوحة المطور',data:'admin:back',style:'primary'}]
+      ])});return;
+    }
+    if(action==='back'){await showAdminPanel(ctx);return;}
+    if(action==='security'){await ctx.reply('🛡️ إدارة الحماية: الحظر والكتم والقوائم.',{reply_markup:adminKeyboard()});return;}
+    if(action==='messages'){await ctx.reply('💬 الرسائل الواردة تُدار من أزرار الرد أسفل إشعار كل رسالة.',{reply_markup:adminKeyboard()});return;}
+    if(action==='welcome'){await ctx.reply('👋 إعدادات الترحيب',{reply_markup:coloredKeyboard([[{text:'✏️ تعديل الترحيب',data:'admin:setwelcome',style:'success'},{text:'♻️ إعادة الافتراضي',data:'admin:resetwelcome',style:'danger'}]])});return;}
+    if(action==='notifications'){await ctx.reply('🔔 إشعارات الرسائل والبلاغات مفعّلة حالياً.');return;}
+    if(action==='block'||action==='unblock'||action==='mute'||action==='unmute'){
+      await supabase!.from('admin_action_sessions').upsert({admin_id:adminId,action,expires_at:new Date(Date.now()+5*60*1000).toISOString()},{onConflict:'admin_id'});
+      const labels:any={block:'أرسل ID المستخدم الذي تريد حظره:',unblock:'أرسل ID المستخدم لإلغاء حظره:',mute:'أرسل ID المستخدم الذي تريد كتمه:',unmute:'أرسل ID المستخدم لإلغاء كتمه:'};
+      await ctx.reply(labels[action]);return;
+    }
+    if(action==='blocked'||action==='muted'){
+      const table=action==='blocked'?'blocked_users':'muted_users';
+      const column=action==='blocked'?'blocked_id':'muted_id';
+      const {data,error}=await supabase!.from(table).select(column+',created_at').eq('owner_id',adminId).order('created_at',{ascending:false}).limit(50);
+      if(error){await ctx.reply('تعذر تحميل القائمة.');return;}
+      if(!data?.length){await ctx.reply(action==='blocked'?'قائمة المحظورين فارغة.':'قائمة المكتومين فارغة.');return;}
+      for(const row of data){
+        const id=Number((row as any)[column]);
+        await ctx.reply((action==='blocked'?'🚫 محظور: ':'🔇 مكتوم: ')+id,{reply_markup:coloredKeyboard([[{text:action==='blocked'?'🔓 إلغاء الحظر':'🔔 إلغاء الكتم',data:(action==='blocked'?'unblock':'unmute')+':'+id,style:'success'}]])});
+      }return;
+    }
+    if(action==='clearblocked'||action==='clearmuted'){
+      const table=action==='clearblocked'?'blocked_users':'muted_users';
+      const {error}=await supabase!.from(table).delete().eq('owner_id',adminId);
+      await ctx.reply(error?'تعذر مسح القائمة.':'تم مسح القائمة بنجاح.');
+      return;
+    }
   });
   bot.callbackQuery('inbox',async ctx=>{
     if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
@@ -355,6 +404,16 @@ if(bot){
     const {error}=await supabase!.from('users').update({is_blocked:false}).eq('telegram_id',id);
     await ctx.reply(error?'Could not unban user.':'User '+id+' has been unbanned.');
   });
+  bot.callbackQuery(/^unblock:(\\d+)$/,async ctx=>{
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
+    const id=Number(ctx.match[1]);const {error}=await supabase!.from('blocked_users').delete().eq('owner_id',adminId).eq('blocked_id',id);
+    await ctx.answerCallbackQuery({text:error?'تعذر إلغاء الحظر':'تم إلغاء الحظر'});
+  });
+  bot.callbackQuery(/^unmute:(\\d+)$/,async ctx=>{
+    if(ctx.from.id!==adminId){await ctx.answerCallbackQuery({text:'غير مصرح'});return;}
+    const id=Number(ctx.match[1]);const {error}=await supabase!.from('muted_users').delete().eq('owner_id',adminId).eq('muted_id',id);
+    await ctx.answerCallbackQuery({text:error?'تعذر إلغاء الكتم':'تم إلغاء الكتم'});
+  });
   bot.callbackQuery('listblocked',async ctx=>{
     const {data,error}=await supabase!.from('blocked_users').select('blocked_id').eq('owner_id',ctx.from.id).order('created_at',{ascending:false}).limit(20);
     await ctx.answerCallbackQuery();
@@ -379,6 +438,22 @@ if(bot){
     if(msg.successful_payment || msg.invoice || msg.web_app_data) return;
     if(msg.text?.startsWith('/')) return;
 
+    if(ctx.from.id===adminId){
+      const pending=await supabase!.from('admin_action_sessions').select('action,expires_at').eq('admin_id',adminId).maybeSingle();
+      if(pending.data && new Date(pending.data.expires_at).getTime()>Date.now()){
+        const raw=String(msg.text||'').trim();const target=Number(raw);
+        if(!/^\\d+$/.test(raw)||!Number.isSafeInteger(target)||target<=0||target===adminId){await ctx.reply('أرسل رقم ID صحيحاً فقط.');return;}
+        const action=pending.data.action;let result:any;
+        if(action==='block') result=await supabase!.from('blocked_users').upsert({owner_id:adminId,blocked_id:target},{onConflict:'owner_id,blocked_id'});
+        if(action==='unblock') result=await supabase!.from('blocked_users').delete().eq('owner_id',adminId).eq('blocked_id',target);
+        if(action==='mute') result=await supabase!.from('muted_users').upsert({owner_id:adminId,muted_id:target},{onConflict:'owner_id,muted_id'});
+        if(action==='unmute') result=await supabase!.from('muted_users').delete().eq('owner_id',adminId).eq('muted_id',target);
+        await supabase!.from('admin_action_sessions').delete().eq('admin_id',adminId);
+        await ctx.reply(result?.error?'تعذر تنفيذ الإجراء.':({block:'🚫 تم حظر المستخدم من مراسلة المالك.',unblock:'🔓 تم إلغاء الحظر.',mute:'🔇 تم كتم المستخدم.',unmute:'🔔 تم إلغاء الكتم.'} as any)[action]);
+        return;
+      }
+      if(pending.data) await supabase!.from('admin_action_sessions').delete().eq('admin_id',adminId);
+    }
     const editorResult=await supabase!.from('welcome_editors').select('owner_id,expires_at').eq('user_id',ctx.from.id).maybeSingle();
     const editor=editorResult.data;
     if(editor && new Date(editor.expires_at).getTime()>Date.now()){
@@ -399,6 +474,17 @@ if(bot){
     if(!sender?.language_selected){
       await ctx.reply(tr('ar','choose'),{reply_markup:langKeyboard()});
       return;
+    }
+    if(ctx.from.id!==adminId){
+      const punishment=await getPunishment(ctx.from.id);
+      if(punishment){
+        const messages:any={
+          banned:'⛔ تم حظرك من استخدام Blueberry. لن تصل رسائلك إلى المالك.',
+          blocked:'🚫 تم منعك من مراسلة مالك Blueberry. لن تصل رسائلك إليه.',
+          muted:'🔇 أنت مكتوم حالياً في Blueberry. رسائلك لن تصل إلى المالك حتى يتم إلغاء كتمك.'
+        };
+        await ctx.reply(messages[punishment]);return;
+      }
     }
 
     const sessionResult=await supabase!.from('message_sessions').select('*').eq('sender_id',ctx.from.id).maybeSingle();
