@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
-    "grammy": "^1.38.3"
+    "grammy": "^1.38.3",
+    "@vercel/node": "^5.5.18"
   },
   "devDependencies": {
     "@types/node": "^22.18.6",
