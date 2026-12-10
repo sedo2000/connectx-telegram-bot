@@ -78,7 +78,7 @@ func HandleAdminText(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *b
  if strings.HasPrefix(text,"/ban ")||strings.HasPrefix(text,"/unban "){
   p:=strings.Fields(text);if len(p)!=2{return true};target,e:=strconv.ParseInt(p[1],10,64);if e!=nil||target<=0||target==cfg.AdminID{send(c,t,m.Chat.ID,"أرسل ID صحيحاً.",nil);return true};blocked:=p[0]=="/ban";e=d.Update(c,"users","telegram_id=eq."+idq(target),map[string]any{"is_blocked":blocked});if blocked{_ = d.Delete(c,"message_sessions","sender_id=eq."+idq(target));_ = d.Delete(c,"message_sessions","recipient_id=eq."+idq(target))};if e!=nil{send(c,t,m.Chat.ID,"تعذر تنفيذ الإجراء.",nil)}else if blocked{send(c,t,m.Chat.ID,"تم حظر المستخدم "+idq(target)+".",nil)}else{send(c,t,m.Chat.ID,"تم إلغاء حظر المستخدم "+idq(target)+".",nil)};return true
  }
- if text=="/reports"{handleAdmin(c,cfg,d,t,m.From.ID,m.Chat.ID,"admin:reports");return true}
+ if text=="/reports"{HandleAdmin(c,cfg,d,t,m.From.ID,m.Chat.ID,"admin:reports");return true}
  if strings.HasPrefix(text,"/resolve "){p:=strings.Fields(text);if len(p)==2{id,e:=strconv.ParseInt(p[1],10,64);if e==nil&&id>0{e=d.Update(c,"message_reports","id=eq."+idq(id),map[string]any{"status":"resolved"});if e==nil{send(c,t,m.Chat.ID,"تم إغلاق البلاغ #"+idq(id)+".",nil)}else{send(c,t,m.Chat.ID,"تعذر تحديث البلاغ.",nil)}}};return true}
  var actionRows []struct{Action string `json:"action"`;Expires string `json:"expires_at"`}
  _=d.Select(c,"admin_action_sessions","select=action,expires_at&admin_id=eq."+idq(cfg.AdminID)+"&limit=1",&actionRows)
