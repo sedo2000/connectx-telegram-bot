@@ -20,7 +20,7 @@ func communityMenu(admin bool) keyboard {
   {styled("🕶 الاعترافات","community:confessions","primary"),styled("🏆 التحديات","community:challenges","success")},
   {styled("⬅️ القائمة الرئيسية","home","primary")},
  }
- if admin { rows=append(rows,[]button{styled("➕ نشر سؤال","community:create_question","success"),styled("➕ إنشاء تصويت","community:create_poll","success")},[]button{styled("➕ نشر تحدي","community:create_challenge","success")}) }
+ if admin { rows=append(rows,[]button{styled("➕ نشر سؤال","community:create_question","success"),styled("➕ إنشاء تصويت","community:create_poll","success")},[]button{styled("➕ نشر تحدي","community:create_challenge","success")},[]button{styled("🛡 مراجعة الاعترافات","community:review_confessions","primary")}) }
  return keys(rows...)
 }
 func communitySessionGet(ctx context.Context,db *blueberry.DB,id int64)(*communitySession,error){
@@ -34,7 +34,8 @@ func communitySessionSet(ctx context.Context,db *blueberry.DB,id int64,action st
 func communitySessionClear(ctx context.Context,db *blueberry.DB,id int64){_=db.Delete(ctx,"community_sessions","user_id=eq."+idstr(id))}
 func communityInsertPost(ctx context.Context,db *blueberry.DB,kind,body string,owner int64)(int64,error){
  var rows []communityPost
- e:=db.Insert(ctx,"community_posts",map[string]any{"kind":kind,"body":body,"created_by":owner,"active":true},&rows)
+ active:=kind!="confession"
+ e:=db.Insert(ctx,"community_posts",map[string]any{"kind":kind,"body":body,"created_by":owner,"active":active},&rows)
  if e!=nil||len(rows)==0{return 0,e};return rows[0].ID,nil
 }
 func communityCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,q *blueberry.Callback) bool {
@@ -52,6 +53,8 @@ func communityCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB
   p:=rows[0];communitySessionSet(ctx,db,user,"reply_question",p.ID)
   send(ctx,tg,chat,"❓ سؤال اليوم\n\n"+p.Body+"\n\nاكتب إجابتك هنا:",keys([]button{styled("⬅️ رجوع","community:menu","primary")}))
  case data=="confessions":
+  var feed []communityPost
+  if db.Select(ctx,"community_posts","select=id,kind,body,created_at&kind=eq.confession&active=eq.true&order=created_at.desc&limit=5",&feed)==nil { for _,p:=range feed { send(ctx,tg,chat,"🕶 اعتراف مجهول\n\n"+p.Body,nil) } }
   communitySessionSet(ctx,db,user,"send_confession",0)
   send(ctx,tg,chat,"🕶 مساحة الاعترافات\nاكتب اعترافك، وسيصل إلى Blue للمراجعة قبل نشره. لا تُعرض هويتك في محتوى الاعتراف.",keys([]button{styled("⬅️ رجوع","community:menu","primary")}))
  case data=="polls":
@@ -73,6 +76,18 @@ func communityCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB
   if e!=nil||len(rows)==0{send(ctx,tg,chat,"لا توجد تحديات حالياً.",communityMenu(user==cfg.AdminID));return true}
   for _,p:=range rows{send(ctx,tg,chat,"🏆 تحدي المجتمع\n\n"+p.Body,nil)}
   send(ctx,tg,chat,"هذه هي التحديات المنشورة.",communityMenu(user==cfg.AdminID))
+ case data=="review_confessions":
+  if user!=cfg.AdminID{send(ctx,tg,chat,"هذا الخيار متاح لـ Blue فقط.",communityMenu(false));return true}
+  var pending []communityPost
+  if db.Select(ctx,"community_posts","select=id,kind,body,created_at&kind=eq.confession&active=eq.false&order=created_at.asc&limit=10",&pending)!=nil||len(pending)==0{send(ctx,tg,chat,"لا توجد اعترافات بانتظار المراجعة.",communityMenu(true));return true}
+  for _,p:=range pending{send(ctx,tg,chat,"🛡 اعتراف للمراجعة\n\n"+p.Body,keys([]button{styled("نشر","community:approve:"+idstr(p.ID),"success"),styled("رفض","community:reject:"+idstr(p.ID),"danger")}))}
+case strings.HasPrefix(data,"approve:")||strings.HasPrefix(data,"reject:"):
+  if user!=cfg.AdminID{send(ctx,tg,chat,"غير مصرح.",communityMenu(false));return true}
+  parts:=strings.Split(data,":");if len(parts)!=2{send(ctx,tg,chat,"طلب غير صالح.",communityMenu(true));return true}
+  postID,err:=strconv.ParseInt(parts[1],10,64);if err!=nil{send(ctx,tg,chat,"طلب غير صالح.",communityMenu(true));return true}
+  if parts[0]=="approve"{err=db.Update(ctx,"community_posts","id=eq."+idstr(postID),map[string]any{"active":true})}else{err=db.Delete(ctx,"community_posts","id=eq."+idstr(postID))}
+  if err!=nil{send(ctx,tg,chat,"تعذر تنفيذ المراجعة.",communityMenu(true))}else{send(ctx,tg,chat,"تمت معالجة الاعتراف.",communityMenu(true))}
+  return true
  case data=="create_question"||data=="create_challenge"||data=="create_poll":
   if user!=cfg.AdminID{send(ctx,tg,chat,"هذا الخيار متاح لـ Blue فقط.",communityMenu(false));return true}
   action:=map[string]string{"create_question":"create_question","create_challenge":"create_challenge","create_poll":"create_poll"}[data]
