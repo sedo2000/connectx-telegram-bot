@@ -7,7 +7,7 @@ import (
  "strconv"
  "strings"
  "time"
- "github.com/sedo2000/connectx-telegram-bot/internal/blueberry"
+ "github.com/sedo2000/connectx-telegram-bot/pkg/blueberry"
 )
 
 func handleAdmin(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *blueberry.Telegram,user,chat int64,data string){
