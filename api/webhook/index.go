@@ -29,6 +29,7 @@ type session struct {
  Mode string `json:"mode"`
  Stage string `json:"stage"`
  Pending int64 `json:"pending_message_id"`
+ UIMessageID int64 `json:"ui_message_id"`
  Expires time.Time `json:"expires_at"`
 }
 func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
@@ -66,7 +67,8 @@ func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blu
  if e!=nil{send(ctx,tg,m.Chat.ID,"حدث خطأ مؤقت. حاول مجدداً.",home());return}
  if s==nil||time.Now().After(s.Expires){if s!=nil{removeSession(ctx,db,m.From.ID)};send(ctx,tg,m.Chat.ID,"اختر من القائمة الرئيسية:",home());return}
  if s.Stage=="awaiting_content" {
-  if blueberry.MessageType(*m)=="other"{send(ctx,tg,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
+  if s.UIMessageID>0{_ = tg.Delete(ctx,m.Chat.ID,s.UIMessageID)}
+  if blueberry.MessageType(*m)=="other"{sendTracked(ctx,tg,db,m.From.ID,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
   preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,confirmKeyboard())
   if e!=nil{send(ctx,tg,m.Chat.ID,"تعذر تجهيز المعاينة. أعد المحاولة أو ألغِ العملية.",cancelKeyboard());return}
   _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"ui_message_id":nil,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
@@ -81,6 +83,7 @@ func cancelDraft(ctx context.Context,db *blueberry.DB,tg *blueberry.Telegram,use
 }
 func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,q *blueberry.Callback) {
  if q.Message==nil{return};user:=q.From.ID;chat:=q.Message.Chat.ID;data:=q.Data;_ = tg.Answer(ctx,q.ID,"")
+ if data!="confirm"{_ = tg.Delete(ctx,chat,q.Message.MessageID)}
  switch data {
  case "home":send(ctx,tg,chat,"القائمة الرئيسية:",home())
  case "back:home":removeSession(ctx,db,user);send(ctx,tg,chat,"القائمة الرئيسية:",home())
@@ -89,7 +92,7 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
   s,e:=getSession(ctx,db,user);if e!=nil||s==nil||s.Stage!="awaiting_confirmation"{send(ctx,tg,chat,"لا توجد معاينة لتعديلها.",home());return}
   if s.Pending>0{_ = tg.Delete(ctx,chat,s.Pending)}
   _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(user),map[string]any{"stage":"awaiting_content","pending_message_id":nil,"ui_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
-  send(ctx,tg,chat,"أرسل المحتوى المعدّل الآن. يمكنك الرجوع أو إلغاء العملية.",cancelKeyboard())
+  sendTracked(ctx,tg,db,user,chat,"أرسل المحتوى المعدّل الآن. يمكنك الرجوع أو إلغاء العملية.",cancelKeyboard())
  case "contact":send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
  case "games":send(ctx,tg,chat,"🎮 الألعاب\nقريباً…",keys([]button{styled("⬅️ رجوع","home","primary")}))
  case "cancel":cancelDraft(ctx,db,tg,user,chat)
@@ -103,7 +106,7 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
   if strings.HasPrefix(data,"mode:"){
    mode:=strings.TrimPrefix(data,"mode:");if mode!="identified"&&mode!="anonymous"{return}
    _ = db.Upsert(ctx,"blue_contact_sessions","on_conflict=user_id",map[string]any{"user_id":user,"mode":mode,"stage":"awaiting_content","pending_message_id":nil,"ui_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339),"updated_at":time.Now().UTC().Format(time.RFC3339)})
-   send(ctx,tg,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الرجوع أو إلغاء العملية في أي وقت.",cancelKeyboard())
+   sendTracked(ctx,tg,db,user,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الرجوع أو إلغاء العملية في أي وقت.",cancelKeyboard())
   }
  }
 }
