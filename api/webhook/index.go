@@ -75,8 +75,7 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
  switch data {
  case "home":send(ctx,tg,chat,"القائمة الرئيسية:",home())
  case "contact":send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
- case "games":send(ctx,tg,chat,"🎮 الألعاب
-قريباً…",keys([]button{btn("⬅️ رجوع","home")}))
+ case "games":send(ctx,tg,chat,"🎮 الألعاب\nقريباً…",keys([]button{btn("⬅️ رجوع","home")}))
  case "donate":send(ctx,tg,chat,"اختر قيمة التبرع لدعم Blue ⭐",keys([]button{btn("⭐ 10 Stars","stars:10")},[]button{btn("⭐ 50 Stars","stars:50")},[]button{btn("⭐ 100 Stars","stars:100")},[]button{btn("⬅️ رجوع","home")}))
  case "cancel":cancelDraft(ctx,db,tg,user,chat)
  case "confirm":
