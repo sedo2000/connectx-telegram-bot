@@ -32,8 +32,8 @@ func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
  if e!=nil||len(rows)==0{return nil,e};return &rows[0],nil
 }
 func removeSession(ctx context.Context,db *blueberry.DB,id int64){_ = db.Delete(ctx,"blue_contact_sessions","user_id=eq."+idstr(id))}
-func home() keyboard { return keys([]button{btn("💬 تواصل مع Blue","contact")},[]button{btn("⭐ تبرع الآن","donate")},[]button{btn("🎮 الألعاب","games")}) }
-func modes() keyboard { return keys([]button{btn("👤 إظهار هويتي","mode:identified")},[]button{btn("🕶 إرسال مجهول","mode:anonymous")},[]button{btn("❌ إلغاء","cancel")}) }
+func home() keyboard { return keys([]button{btn("🟦 💬 تواصل مع Blue","contact")},[]button{btn("🟨 ⭐ تبرع الآن","donate")},[]button{btn("🟪 🎮 الألعاب","games")}) }
+func modes() keyboard { return keys([]button{btn("🟦 👤 إظهار هويتي","mode:identified")},[]button{btn("🟪 🕶 إرسال مجهول","mode:anonymous")},[]button{btn("🟥 ❌ إلغاء","cancel")}) }
 func cancelKeyboard() keyboard { return keys([]button{btn("❌ إلغاء","cancel")}) }
 func Handler(w http.ResponseWriter,r *http.Request) {
  w.Header().Set("Content-Type","application/json; charset=utf-8")
@@ -58,7 +58,7 @@ func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blu
  if s==nil||time.Now().After(s.Expires){if s!=nil{removeSession(ctx,db,m.From.ID)};send(ctx,tg,m.Chat.ID,"اختر من القائمة الرئيسية:",home());return}
  if s.Stage=="awaiting_content" {
   if blueberry.MessageType(*m)=="other"{send(ctx,tg,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
-  preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,keys([]button{btn("✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))
+  preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,keys([]button{btn("🟩 ✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))
   if e!=nil{send(ctx,tg,m.Chat.ID,"تعذر تجهيز المعاينة. أعد المحاولة أو ألغِ العملية.",cancelKeyboard());return}
   _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
   send(ctx,tg,m.Chat.ID,"هل تريد إرسال هذا المحتوى إلى Blue؟",nil)
