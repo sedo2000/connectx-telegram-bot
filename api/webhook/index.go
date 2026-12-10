@@ -38,7 +38,7 @@ func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
  if e!=nil||len(rows)==0{return nil,e};return &rows[0],nil
 }
 func removeSession(ctx context.Context,db *blueberry.DB,id int64){_ = db.Delete(ctx,"blue_contact_sessions","user_id=eq."+idstr(id))}
-func home() keyboard { return keys([]button{styled("💬 تواصل مع Blue","contact","primary")},[]button{styled("🎮 الألعاب","games","success")}) }
+func home() keyboard { return keys([]button{styled("💬 تواصل مع Blue","contact","primary")},[]button{styled("🌐 المجتمع","community:menu","success")},[]button{styled("🎮 الألعاب","games","success")}) }
 func modes() keyboard { return keys([]button{styled("👤 إظهار هويتي","mode:identified","success")},[]button{styled("🕶 إرسال مجهول","mode:anonymous","primary")},[]button{styled("⬅️ رجوع","back:home","primary")}) }
 func cancelKeyboard() keyboard { return keys([]button{styled("❌ إلغاء","cancel","danger")},[]button{styled("⬅️ رجوع","back:modes","primary")}) }
 func confirmKeyboard() keyboard { return keys([]button{styled("✅ تأكيد الإرسال","confirm","success")},[]button{styled("✏️ تعديل الرسالة","back:edit","primary")},[]button{styled("❌ إلغاء","cancel","danger")}) }
@@ -63,6 +63,7 @@ func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blu
  }
  if text=="/cancel"||text=="/stop"{cancelDraft(ctx,db,tg,m.From.ID,m.Chat.ID);return}
  if m.SuccessfulPayment!=nil{send(ctx,tg,m.Chat.ID,"شكراً جزيلاً على دعمك لـ Blue ⭐",home());return}
+ if communityMessage(ctx,cfg,db,tg,m){return}
  s,e:=getSession(ctx,db,m.From.ID)
  if e!=nil{send(ctx,tg,m.Chat.ID,"حدث خطأ مؤقت. حاول مجدداً.",home());return}
  if s==nil||time.Now().After(s.Expires){if s!=nil{removeSession(ctx,db,m.From.ID)};send(ctx,tg,m.Chat.ID,"اختر من القائمة الرئيسية:",home());return}
@@ -83,6 +84,7 @@ func cancelDraft(ctx context.Context,db *blueberry.DB,tg *blueberry.Telegram,use
 }
 func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,q *blueberry.Callback) {
  if q.Message==nil{return};user:=q.From.ID;chat:=q.Message.Chat.ID;data:=q.Data;_ = tg.Answer(ctx,q.ID,"")
+ if communityCallback(ctx,cfg,db,tg,q){return}
  if data!="confirm"{_ = tg.Delete(ctx,chat,q.Message.MessageID)}
  switch data {
  case "home":send(ctx,tg,chat,"القائمة الرئيسية:",home())
