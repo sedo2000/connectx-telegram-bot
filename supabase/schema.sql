@@ -157,3 +157,82 @@ create table if not exists public.message_cleanup_jobs (
 );
 create index if not exists message_cleanup_jobs_due_idx on public.message_cleanup_jobs(delete_after);
 alter table public.message_cleanup_jobs enable row level security;
+
+
+-- ConnectX community and advanced inbox extensions
+alter table public.inbox_messages
+  add column if not exists thread_id bigint,
+  add column if not exists category text not null default 'general',
+  add column if not exists pinned_at timestamptz,
+  add column if not exists body_text text,
+  add column if not exists updated_at timestamptz not null default now();
+create table if not exists public.community_posts (
+ id bigint generated always as identity primary key,
+ kind text not null check (kind in ('daily_question','confession','featured_message','challenge','poll')),
+ body text not null,
+ created_by bigint not null,
+ active boolean not null default true,
+ featured_until timestamptz,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.community_replies (
+ id bigint generated always as identity primary key,
+ post_id bigint not null references public.community_posts(id) on delete cascade,
+ user_id bigint not null,
+ body text not null,
+ anonymous boolean not null default true,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.community_polls (
+ id bigint generated always as identity primary key,
+ post_id bigint not null unique references public.community_posts(id) on delete cascade,
+ closes_at timestamptz,
+ multiple_choice boolean not null default false
+);
+create table if not exists public.community_poll_options (
+ id bigint generated always as identity primary key,
+ poll_id bigint not null references public.community_polls(id) on delete cascade,
+ label text not null,
+ unique(poll_id,label)
+);
+create table if not exists public.community_poll_votes (
+ poll_id bigint not null references public.community_polls(id) on delete cascade,
+ option_id bigint not null references public.community_poll_options(id) on delete cascade,
+ user_id bigint not null,
+ created_at timestamptz not null default now(),
+ primary key(poll_id,option_id,user_id)
+);
+create table if not exists public.inbox_threads (
+ id bigint generated always as identity primary key,
+ owner_id bigint not null,
+ sender_id bigint not null,
+ subject text,
+ category text not null default 'general',
+ status text not null default 'new' check(status in ('new','answered','archived')),
+ is_anonymous boolean not null default true,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+do $$ begin
+ if not exists (select 1 from pg_constraint where conname='inbox_messages_thread_fk') then
+  alter table public.inbox_messages add constraint inbox_messages_thread_fk foreign key(thread_id) references public.inbox_threads(id) on delete set null;
+ end if;
+end $$;
+create table if not exists public.community_sessions (
+ user_id bigint primary key,
+ action text not null check(action in ('reply_question','send_confession','create_question','create_poll','create_challenge')),
+ post_id bigint,
+ expires_at timestamptz not null default now()+interval '30 minutes'
+);
+create index if not exists community_posts_feed_idx on public.community_posts(active,created_at desc);
+create index if not exists community_replies_post_idx on public.community_replies(post_id,created_at);
+create index if not exists community_poll_votes_option_idx on public.community_poll_votes(option_id);
+create index if not exists inbox_threads_owner_updated_idx on public.inbox_threads(owner_id,status,updated_at desc);
+create index if not exists inbox_messages_thread_idx on public.inbox_messages(thread_id,created_at);
+alter table public.community_posts enable row level security;
+alter table public.community_replies enable row level security;
+alter table public.community_polls enable row level security;
+alter table public.community_poll_options enable row level security;
+alter table public.community_poll_votes enable row level security;
+alter table public.inbox_threads enable row level security;
+alter table public.community_sessions enable row level security;
