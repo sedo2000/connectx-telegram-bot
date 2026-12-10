@@ -107,7 +107,7 @@ func welcomeMedia(m blueberry.Message)(string,string){
  for _,x:=range []struct{kind string;raw json.RawMessage}{{"video",m.Video},{"animation",m.Animation},{"document",m.Document},{"audio",m.Audio},{"voice",m.Voice},{"video_note",m.VideoNote},{"sticker",m.Sticker}}{if len(x.raw)>0{var v struct{FileID string `json:"file_id"`};_ = json.Unmarshal(x.raw,&v);return x.kind,v.FileID}}
  return "",""
 }
-func sendWelcome(c context.Context,d *blueberry.DB,t *blueberry.Telegram,chat,owner int64){
+func SendWelcome(c context.Context,d *blueberry.DB,t *blueberry.Telegram,chat,owner int64){
  var rows []struct{Text string `json:"message_text"`;Caption string `json:"caption"`;Kind string `json:"media_type"`;FileID string `json:"file_id"`}
  _=d.Select(c,"welcome_settings","select=message_text,caption,media_type,file_id&owner_id=eq."+idq(owner)+"&limit=1",&rows)
  if len(rows)==0&&owner!=0{_=d.Select(c,"welcome_settings","select=message_text,caption,media_type,file_id&owner_id=eq.0&limit=1",&rows)}
