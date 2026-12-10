@@ -12,9 +12,10 @@ import (
  "github.com/sedo2000/connectx-telegram-bot/pkg/blueberry"
 )
 
-type button struct { Text string `json:"text"`; Data string `json:"callback_data,omitempty"` }
+type button struct { Text string `json:"text"`; Data string `json:"callback_data,omitempty"`; Style string `json:"style,omitempty"` }
 type keyboard struct { Rows [][]button `json:"inline_keyboard"` }
 func btn(text,data string) button { return button{Text:text,Data:data} }
+func styled(text,data,style string) button { return button{Text:text,Data:data,Style:style} }
 func keys(rows ...[]button) keyboard { return keyboard{Rows:rows} }
 func send(ctx context.Context,tg *blueberry.Telegram,chat int64,text string,kb any) { if _,e:=tg.Send(ctx,chat,text,kb);e!=nil { fmt.Println("send:",e) } }
 func idstr(id int64) string { return strconv.FormatInt(id,10) }
@@ -32,9 +33,10 @@ func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
  if e!=nil||len(rows)==0{return nil,e};return &rows[0],nil
 }
 func removeSession(ctx context.Context,db *blueberry.DB,id int64){_ = db.Delete(ctx,"blue_contact_sessions","user_id=eq."+idstr(id))}
-func home() keyboard { return keys([]button{btn("🟦 💬 تواصل مع Blue","contact")},[]button{btn("🟨 ⭐ تبرع الآن","donate")},[]button{btn("🟪 🎮 الألعاب","games")}) }
-func modes() keyboard { return keys([]button{btn("🟦 👤 إظهار هويتي","mode:identified")},[]button{btn("🟪 🕶 إرسال مجهول","mode:anonymous")},[]button{btn("🟥 ❌ إلغاء","cancel")}) }
-func cancelKeyboard() keyboard { return keys([]button{btn("❌ إلغاء","cancel")}) }
+func home() keyboard { return keys([]button{styled("💬 تواصل مع Blue","contact","primary")},[]button{styled("🎮 الألعاب","games","success")}) }
+func modes() keyboard { return keys([]button{styled("👤 إظهار هويتي","mode:identified","success")},[]button{styled("🕶 إرسال مجهول","mode:anonymous","primary")},[]button{styled("⬅️ رجوع","back:home","primary")}) }
+func cancelKeyboard() keyboard { return keys([]button{styled("❌ إلغاء","cancel","danger")},[]button{styled("⬅️ رجوع","back:modes","primary")}) }
+func confirmKeyboard() keyboard { return keys([]button{styled("✅ تأكيد الإرسال","confirm","success")},[]button{styled("✏️ تعديل الرسالة","back:edit","primary")},[]button{styled("❌ إلغاء","cancel","danger")}) }
 func Handler(w http.ResponseWriter,r *http.Request) {
  w.Header().Set("Content-Type","application/json; charset=utf-8")
  if r.Method!="POST"{w.WriteHeader(405);_ = json.NewEncoder(w).Encode(map[string]any{"ok":false});return}
@@ -58,13 +60,13 @@ func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blu
  if s==nil||time.Now().After(s.Expires){if s!=nil{removeSession(ctx,db,m.From.ID)};send(ctx,tg,m.Chat.ID,"اختر من القائمة الرئيسية:",home());return}
  if s.Stage=="awaiting_content" {
   if blueberry.MessageType(*m)=="other"{send(ctx,tg,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
-  preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,keys([]button{btn("🟩 ✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))
+  preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,confirmKeyboard())
   if e!=nil{send(ctx,tg,m.Chat.ID,"تعذر تجهيز المعاينة. أعد المحاولة أو ألغِ العملية.",cancelKeyboard());return}
   _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
   send(ctx,tg,m.Chat.ID,"هل تريد إرسال هذا المحتوى إلى Blue؟",nil)
   return
  }
- if s.Stage=="awaiting_confirmation"{send(ctx,tg,m.Chat.ID,"أكد إرسال المعاينة الحالية أو ألغِها أولاً.",keys([]button{btn("✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))}
+ if s.Stage=="awaiting_confirmation"{send(ctx,tg,m.Chat.ID,"أكد إرسال المعاينة الحالية، أو عدّلها أو ألغِها.",confirmKeyboard())}
 }
 func cancelDraft(ctx context.Context,db *blueberry.DB,tg *blueberry.Telegram,user,chat int64) {
  s,_:=getSession(ctx,db,user);if s!=nil&&s.Pending>0{_ = tg.Delete(ctx,chat,s.Pending)}
@@ -74,9 +76,15 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
  if q.Message==nil{return};user:=q.From.ID;chat:=q.Message.Chat.ID;data:=q.Data;_ = tg.Answer(ctx,q.ID,"")
  switch data {
  case "home":send(ctx,tg,chat,"القائمة الرئيسية:",home())
+ case "back:home":removeSession(ctx,db,user);send(ctx,tg,chat,"القائمة الرئيسية:",home())
+ case "back:modes":removeSession(ctx,db,user);send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
+ case "back:edit":
+  s,e:=getSession(ctx,db,user);if e!=nil||s==nil||s.Stage!="awaiting_confirmation"{send(ctx,tg,chat,"لا توجد معاينة لتعديلها.",home());return}
+  if s.Pending>0{_ = tg.Delete(ctx,chat,s.Pending)}
+  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(user),map[string]any{"stage":"awaiting_content","pending_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
+  send(ctx,tg,chat,"أرسل المحتوى المعدّل الآن. يمكنك الرجوع أو إلغاء العملية.",cancelKeyboard())
  case "contact":send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
- case "games":send(ctx,tg,chat,"🎮 الألعاب\nقريباً…",keys([]button{btn("⬅️ رجوع","home")}))
- case "donate":send(ctx,tg,chat,"اختر قيمة التبرع لدعم Blue ⭐",keys([]button{btn("⭐ 10 Stars","stars:10")},[]button{btn("⭐ 50 Stars","stars:50")},[]button{btn("⭐ 100 Stars","stars:100")},[]button{btn("⬅️ رجوع","home")}))
+ case "games":send(ctx,tg,chat,"🎮 الألعاب\nقريباً…",keys([]button{styled("⬅️ رجوع","home","primary")}))
  case "cancel":cancelDraft(ctx,db,tg,user,chat)
  case "confirm":
   s,e:=getSession(ctx,db,user);if e!=nil||s==nil||s.Stage!="awaiting_confirmation"||s.Pending==0{send(ctx,tg,chat,"لا توجد رسالة بانتظار التأكيد.",home());return}
@@ -88,10 +96,7 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
   if strings.HasPrefix(data,"mode:"){
    mode:=strings.TrimPrefix(data,"mode:");if mode!="identified"&&mode!="anonymous"{return}
    _ = db.Upsert(ctx,"blue_contact_sessions","on_conflict=user_id",map[string]any{"user_id":user,"mode":mode,"stage":"awaiting_content","pending_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339),"updated_at":time.Now().UTC().Format(time.RFC3339)})
-   send(ctx,tg,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الإلغاء في أي وقت.",cancelKeyboard())
-  }else if strings.HasPrefix(data,"stars:"){
-   amount,_:=strconv.Atoi(strings.TrimPrefix(data,"stars:"));if amount!=10&&amount!=50&&amount!=100{return}
-   _ = tg.Call(ctx,"sendInvoice",map[string]any{"chat_id":chat,"title":"دعم Blue","description":"تبرع لدعم بوت التواصل","payload":"blue-donation-"+idstr(user),"provider_token":"","currency":"XTR","prices":[]map[string]any{{"label":"Telegram Stars","amount":amount}}},nil)
+   send(ctx,tg,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الرجوع أو إلغاء العملية في أي وقت.",cancelKeyboard())
   }
  }
 }
