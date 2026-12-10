@@ -1,5 +1,5 @@
 package handler
-import("context";"encoding/json";"fmt";"net/http";"net/url";"strconv";"strings";"time";"github.com/sedo2000/connectx-telegram-bot/internal/blueberry")
+import("context";"encoding/json";"fmt";"net/http";"net/url";"strconv";"strings";"time";"github.com/sedo2000/connectx-telegram-bot/pkg/blueberry")
 type btn struct{Text string `json:"text"`;Data string `json:"callback_data,omitempty"`;URL string `json:"url,omitempty"`;Copy *copyData `json:"copy_text,omitempty"`}
 type copyData struct{Text string `json:"text"`}
 type markup struct{Rows [][]btn `json:"inline_keyboard"`}
