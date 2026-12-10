@@ -1,3 +1,4 @@
 node_modules
 legacy-ts
 .vercel
+.git
