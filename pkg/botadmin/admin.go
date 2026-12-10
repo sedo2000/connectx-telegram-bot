@@ -75,6 +75,8 @@ func HandleAdmin(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *blueb
 func HandleAdminText(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *blueberry.Telegram,m *blueberry.Message)bool{
  if m.From==nil||m.From.ID!=cfg.AdminID{return false}
  text:=strings.TrimSpace(m.Text)
+ if text=="/setwelcome"{_ = d.Upsert(c,"welcome_editors","on_conflict=user_id",map[string]any{"user_id":cfg.AdminID,"owner_id":0,"expires_at":time.Now().Add(10*time.Minute).UTC().Format(time.RFC3339)});send(c,t,m.Chat.ID,"أرسل محتوى الترحيب الآن. /cancel للإلغاء.",nil);return true}
+ if text=="/resetwelcome"{e:=d.Delete(c,"welcome_settings","owner_id=eq.0");if e!=nil{send(c,t,m.Chat.ID,"تعذر إعادة الترحيب.",nil)}else{send(c,t,m.Chat.ID,"تمت إعادة الترحيب الافتراضي.",nil)};return true}
  if strings.HasPrefix(text,"/ban ")||strings.HasPrefix(text,"/unban "){
   p:=strings.Fields(text);if len(p)!=2{return true};target,e:=strconv.ParseInt(p[1],10,64);if e!=nil||target<=0||target==cfg.AdminID{send(c,t,m.Chat.ID,"أرسل ID صحيحاً.",nil);return true};blocked:=p[0]=="/ban";e=d.Update(c,"users","telegram_id=eq."+idq(target),map[string]any{"is_blocked":blocked});if blocked{_ = d.Delete(c,"message_sessions","sender_id=eq."+idq(target));_ = d.Delete(c,"message_sessions","recipient_id=eq."+idq(target))};if e!=nil{send(c,t,m.Chat.ID,"تعذر تنفيذ الإجراء.",nil)}else if blocked{send(c,t,m.Chat.ID,"تم حظر المستخدم "+idq(target)+".",nil)}else{send(c,t,m.Chat.ID,"تم إلغاء حظر المستخدم "+idq(target)+".",nil)};return true
  }
