@@ -18,6 +18,10 @@ func btn(text,data string) button { return button{Text:text,Data:data} }
 func styled(text,data,style string) button { return button{Text:text,Data:data,Style:style} }
 func keys(rows ...[]button) keyboard { return keyboard{Rows:rows} }
 func send(ctx context.Context,tg *blueberry.Telegram,chat int64,text string,kb any) { if _,e:=tg.Send(ctx,chat,text,kb);e!=nil { fmt.Println("send:",e) } }
+func sendTracked(ctx context.Context,tg *blueberry.Telegram,db *blueberry.DB,user,chat int64,text string,kb any) {
+ m,e:=tg.Send(ctx,chat,text,kb); if e!=nil { fmt.Println("send:",e); return }
+ _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(user),map[string]any{"ui_message_id":m.MessageID})
+}
 func idstr(id int64) string { return strconv.FormatInt(id,10) }
 
 type session struct {
@@ -29,7 +33,7 @@ type session struct {
 }
 func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
  var rows []session
- e:=db.Select(ctx,"blue_contact_sessions","select=user_id,mode,stage,pending_message_id,expires_at&user_id=eq."+idstr(id)+"&limit=1",&rows)
+ e:=db.Select(ctx,"blue_contact_sessions","select=user_id,mode,stage,pending_message_id,ui_message_id,expires_at&user_id=eq."+idstr(id)+"&limit=1",&rows)
  if e!=nil||len(rows)==0{return nil,e};return &rows[0],nil
 }
 func removeSession(ctx context.Context,db *blueberry.DB,id int64){_ = db.Delete(ctx,"blue_contact_sessions","user_id=eq."+idstr(id))}
@@ -52,7 +56,10 @@ func Handler(w http.ResponseWriter,r *http.Request) {
 func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,m *blueberry.Message) {
  if m.From==nil||m.Chat.Type!="private"{return}
  text:=strings.TrimSpace(m.Text)
- if strings.HasPrefix(text,"/start"){send(ctx,tg,m.Chat.ID,"أهلاً بك! هذا بوت تواصل مباشر مع Blue. اختر من القائمة:",home());return}
+ if strings.HasPrefix(text,"/start"){
+  if old,e:=getSession(ctx,db,m.From.ID);e==nil&&old!=nil&&old.UIMessageID>0{_ = tg.Delete(ctx,m.Chat.ID,old.UIMessageID)}
+  removeSession(ctx,db,m.From.ID);send(ctx,tg,m.Chat.ID,"أهلاً بك! هذا بوت تواصل مباشر مع Blue. اختر من القائمة:",home());return
+ }
  if text=="/cancel"||text=="/stop"{cancelDraft(ctx,db,tg,m.From.ID,m.Chat.ID);return}
  if m.SuccessfulPayment!=nil{send(ctx,tg,m.Chat.ID,"شكراً جزيلاً على دعمك لـ Blue ⭐",home());return}
  s,e:=getSession(ctx,db,m.From.ID)
@@ -62,8 +69,8 @@ func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blu
   if blueberry.MessageType(*m)=="other"{send(ctx,tg,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
   preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,confirmKeyboard())
   if e!=nil{send(ctx,tg,m.Chat.ID,"تعذر تجهيز المعاينة. أعد المحاولة أو ألغِ العملية.",cancelKeyboard());return}
-  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
-  send(ctx,tg,m.Chat.ID,"هل تريد إرسال هذا المحتوى إلى Blue؟",nil)
+  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"ui_message_id":nil,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
+  /* The copied preview itself carries the confirmation keyboard. */
   return
  }
  if s.Stage=="awaiting_confirmation"{send(ctx,tg,m.Chat.ID,"أكد إرسال المعاينة الحالية، أو عدّلها أو ألغِها.",confirmKeyboard())}
@@ -81,7 +88,7 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
  case "back:edit":
   s,e:=getSession(ctx,db,user);if e!=nil||s==nil||s.Stage!="awaiting_confirmation"{send(ctx,tg,chat,"لا توجد معاينة لتعديلها.",home());return}
   if s.Pending>0{_ = tg.Delete(ctx,chat,s.Pending)}
-  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(user),map[string]any{"stage":"awaiting_content","pending_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
+  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(user),map[string]any{"stage":"awaiting_content","pending_message_id":nil,"ui_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
   send(ctx,tg,chat,"أرسل المحتوى المعدّل الآن. يمكنك الرجوع أو إلغاء العملية.",cancelKeyboard())
  case "contact":send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
  case "games":send(ctx,tg,chat,"🎮 الألعاب\nقريباً…",keys([]button{styled("⬅️ رجوع","home","primary")}))
@@ -91,11 +98,11 @@ func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *bl
   copied,e:=tg.Copy(ctx,cfg.AdminID,chat,s.Pending,nil);if e!=nil{send(ctx,tg,chat,"تعذر إرسال رسالتك إلى Blue. حاول مجدداً.",nil);return}
   if s.Mode=="identified"{who:=fmt.Sprintf("👤 رسالة بهوية ظاهرة\nالاسم: %s",q.From.FirstName);if q.From.Username!=""{who+="\nالمعرف: @"+q.From.Username};send(ctx,tg,cfg.AdminID,who,nil)}else{send(ctx,tg,cfg.AdminID,"🕶 وصلت رسالة مجهولة من مستخدم.",nil)}
   _ = copied
-  _ = tg.Delete(ctx,chat,s.Pending);removeSession(ctx,db,user);send(ctx,tg,chat,"✅ تم إرسال رسالتك إلى Blue بنجاح.",home())
+  _ = tg.Delete(ctx,chat,s.Pending);_ = tg.Delete(ctx,chat,q.Message.MessageID);removeSession(ctx,db,user);send(ctx,tg,chat,"✅ تم إرسال رسالتك إلى Blue بنجاح.",home())
  default:
   if strings.HasPrefix(data,"mode:"){
    mode:=strings.TrimPrefix(data,"mode:");if mode!="identified"&&mode!="anonymous"{return}
-   _ = db.Upsert(ctx,"blue_contact_sessions","on_conflict=user_id",map[string]any{"user_id":user,"mode":mode,"stage":"awaiting_content","pending_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339),"updated_at":time.Now().UTC().Format(time.RFC3339)})
+   _ = db.Upsert(ctx,"blue_contact_sessions","on_conflict=user_id",map[string]any{"user_id":user,"mode":mode,"stage":"awaiting_content","pending_message_id":nil,"ui_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339),"updated_at":time.Now().UTC().Format(time.RFC3339)})
    send(ctx,tg,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الرجوع أو إلغاء العملية في أي وقت.",cancelKeyboard())
   }
  }
