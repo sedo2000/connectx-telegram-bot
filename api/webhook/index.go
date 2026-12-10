@@ -1,30 +1,98 @@
 package handler
-import("context";"encoding/json";"fmt";"net/http";"net/url";"strconv";"strings";"time";"github.com/sedo2000/connectx-telegram-bot/pkg/blueberry";"github.com/sedo2000/connectx-telegram-bot/pkg/botadmin")
-type btn struct{Text string `json:"text"`;Data string `json:"callback_data,omitempty"`;URL string `json:"url,omitempty"`;Copy *copyData `json:"copy_text,omitempty"`}
-type copyData struct{Text string `json:"text"`}
-type markup struct{Rows [][]btn `json:"inline_keyboard"`}
-func kb(rows ...[]btn)markup{return markup{rows}}
-func b(s,d string)btn{return btn{Text:s,Data:d}}
-func send(c context.Context,t *blueberry.Telegram,id int64,s string,k any){if _,e:=t.Send(c,id,s,k);e!=nil{fmt.Println(e)}}
-type usr struct{ID int64 `json:"telegram_id"`;Username string `json:"username"`;First string `json:"first_name"`;Lang string `json:"language"`;Selected bool `json:"language_selected"`;Blocked bool `json:"is_blocked"`;Recipient *int64 `json:"pending_recipient_id"`;Consult string `json:"consultation_code"`;Confess string `json:"confession_code"`;LastStart int64 `json:"last_start_message_id"`;PendingConfession bool `json:"pending_confession"`}
-type sess struct{Recipient int64 `json:"recipient_id"`;Anon bool `json:"is_anonymous"`;Expires time.Time `json:"expires_at"`}
-func idq(id int64)string{return strconv.FormatInt(id,10)}
-func getUser(c context.Context,d *blueberry.DB,id int64)*usr{var a []usr;if d.Select(c,"users","select=*&telegram_id=eq."+idq(id)+"&limit=1",&a)==nil&&len(a)>0{return &a[0]};return nil}
-func saveUser(c context.Context,d *blueberry.DB,u *blueberry.User){_ = d.Upsert(c,"users","on_conflict=telegram_id",map[string]any{"telegram_id":u.ID,"username":u.Username,"first_name":u.FirstName,"updated_at":time.Now().UTC().Format(time.RFC3339)})}
-func home()markup{return kb([]btn{b("🫐 شاورني","consult")},[]btn{b("💌 الاعترافات","confessions"),b("🎮 الألعاب والأسئلة","games")},[]btn{b("⭐ التبرع","donate"),b("🌐 تغيير اللغة","change_language")})}
-func languages()markup{return kb([]btn{b("العربية","lang:ar"),b("English","lang:en")},[]btn{b("Türkçe","lang:tr"),b("Русский","lang:ru")},[]btn{b("日本語","lang:ja"),b("中文","lang:zh")},[]btn{b("한국어","lang:ko"),b("Français","lang:fr")},[]btn{b("Deutsch","lang:de"),b("Español","lang:es")},[]btn{b("Italiano","lang:it"),b("Português","lang:pt")},[]btn{b("فارسی","lang:fa"),b("हिन्दी","lang:hi")},[]btn{b("Bahasa Indonesia","lang:id"),b("Українська","lang:uk")},[]btn{b("Polski","lang:pl"),b("বাংলা","lang:bn")},[]btn{b("اردو","lang:ur"),b("ไทย","lang:th")})}
-func modes()markup{return kb([]btn{b("👤 إظهار هويتي","mode:direct")},[]btn{b("🕶 إرسال مجهول","mode:anon")})}
-func startSession(c context.Context,d *blueberry.DB,t *blueberry.Telegram,from,to int64,anon bool){e:=d.Upsert(c,"message_sessions","on_conflict=sender_id",map[string]any{"sender_id":from,"recipient_id":to,"is_anonymous":anon,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)});if e!=nil{send(c,t,from,"تعذر بدء جلسة الإرسال.",nil);return};send(c,t,from,"أرسل رسالتك الآن، النصوص والوسائط والملفات مدعومة. /stop للإنهاء.",nil)}
-func Handler(w http.ResponseWriter,r *http.Request){w.Header().Set("Content-Type","application/json; charset=utf-8");if r.Method!="POST"{w.WriteHeader(405);json.NewEncoder(w).Encode(map[string]any{"ok":false});return};cfg:=blueberry.LoadConfig();if cfg.Token==""||cfg.SupabaseURL==""||cfg.SupabaseKey==""{w.WriteHeader(500);json.NewEncoder(w).Encode(map[string]any{"ok":false,"error":"Missing configuration"});return};if cfg.Secret==""||r.Header.Get("X-Telegram-Bot-Api-Secret-Token")!=cfg.Secret{w.WriteHeader(401);json.NewEncoder(w).Encode(map[string]any{"ok":false,"error":"Unauthorized webhook"});return};var u blueberry.Update;if e:=json.NewDecoder(http.MaxBytesReader(w,r.Body,10<<20)).Decode(&u);e!=nil{w.WriteHeader(400);json.NewEncoder(w).Encode(map[string]any{"ok":false});return};t:=blueberry.NewTelegram(cfg.Token);d:=blueberry.NewDB(cfg);t.DB=d;c:=r.Context();if u.PreCheckoutQuery!=nil{_ = t.Call(c,"answerPreCheckoutQuery",map[string]any{"pre_checkout_query_id":u.PreCheckoutQuery.ID,"ok":true},nil)}else if u.CallbackQuery!=nil{callback(c,cfg,d,t,u.CallbackQuery)}else if u.Message!=nil{message(c,cfg,d,t,u.Message)};json.NewEncoder(w).Encode(map[string]bool{"ok":true})}
-func message(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *blueberry.Telegram,m *blueberry.Message){if m.From==nil||m.Chat.Type!="private"{return};saveUser(c,d,m.From);u:=getUser(c,d,m.From.ID);txt:=strings.TrimSpace(m.Text);if strings.HasPrefix(txt,"/start"){payload:="";parts:=strings.Fields(txt);if len(parts)>1{payload=parts[1]};var referral,confession int64;if len(payload)>=8&&len(payload)<=16{var a []struct{ID int64 `json:"telegram_id"`};_ = d.Select(c,"users","select=telegram_id&consultation_code=eq."+url.QueryEscape(payload)+"&limit=1",&a);if len(a)>0&&a[0].ID!=m.From.ID{referral=a[0].ID};var bRows []struct{ID int64 `json:"telegram_id"`};_ = d.Select(c,"users","select=telegram_id&confession_code=eq."+url.QueryEscape(payload)+"&limit=1",&bRows);if len(bRows)>0&&bRows[0].ID!=m.From.ID{confession=bRows[0].ID}};if referral>0{_ = d.Update(c,"users","telegram_id=eq."+idq(m.From.ID),map[string]any{"pending_recipient_id":referral})};if confession>0{_ = d.Update(c,"users","telegram_id=eq."+idq(m.From.ID),map[string]any{"pending_recipient_id":confession,"pending_confession":true})};u=getUser(c,d,m.From.ID);if u==nil||!u.Selected{send(c,t,m.Chat.ID,"أهلاً بك في Blueberry 👋\\nاختر لغتك:",languages());return};if m.From.ID==cfg.AdminID{send(c,t,m.Chat.ID,"🫐 لوحة المطور",admin());send(c,t,m.Chat.ID,"🫐 القائمة الرئيسية",home());return};if confession>0{send(c,t,m.Chat.ID,"💌 وصلت إلى رابط اعتراف خاص. يمكنك إرسال اعتراف مجهول لصاحب الرابط.",kb([]btn{b("💖 إرسال اعتراف","confession:link_send")}));return};if referral>0{send(c,t,m.Chat.ID,"💖 تريد إرسال استشارة إلى صاحب هذا الرابط؟",kb([]btn{b("🫐 شاورني","ask:"+idq(referral))}));return};if u.LastStart==0{botadmin.SendWelcome(c,d,t,m.Chat.ID,0);_ = d.Update(c,"users","telegram_id=eq."+idq(m.From.ID),map[string]any{"last_start_message_id":1,"last_start_at":time.Now().UTC().Format(time.RFC3339)})};send(c,t,m.Chat.ID,"🫐 القائمة الرئيسية",home());return};if txt=="/stop"{_ = d.Delete(c,"message_sessions","sender_id=eq."+idq(m.From.ID));send(c,t,m.Chat.ID,"تم إنهاء جلسة الإرسال.",nil);return};if txt=="/unblock"{_ = d.Delete(c,"blocked_users","owner_id=eq."+idq(m.From.ID));send(c,t,m.Chat.ID,"تم إلغاء حظر المستخدمين الذين حظرتهم.",nil);return};if txt=="/cancel"&&m.From.ID==cfg.AdminID{_ = d.Delete(c,"welcome_editors","user_id=eq."+idq(cfg.AdminID));_ = d.Delete(c,"admin_content_sessions","admin_id=eq."+idq(cfg.AdminID));_ = d.Delete(c,"admin_action_sessions","admin_id=eq."+idq(cfg.AdminID));send(c,t,m.Chat.ID,"تم إلغاء العملية.",admin());return};if len(m.SuccessfulPayment)>0{send(c,t,m.Chat.ID,"شكراً لتبرعك لبوت Blueberry، جعلها الله في ميزان حسناتك ⭐",nil);return};if txt=="/admin"&&m.From.ID==cfg.AdminID{send(c,t,m.Chat.ID,"🫐 لوحة المطور",admin());return};if u==nil||!u.Selected{send(c,t,m.Chat.ID,"اختر لغتك أولاً:",languages());return};if u.Blocked{send(c,t,m.Chat.ID,"⛔ تم حظرك من استخدام Blueberry.",nil);return};if m.From.ID==cfg.AdminID{if botadmin.HandleAdminText(c,cfg,d,t,m){return};var pending []map[string]any;_ = d.Select(c,"admin_content_sessions","select=action,expires_at&admin_id=eq."+idq(cfg.AdminID)+"&limit=1",&pending);if len(pending)>0{kind:="question";if strings.Contains(fmt.Sprint(pending[0]["action"]),"challenge"){kind="challenge"};body:=txt;if body==""{body=m.Caption};if body!=""{_ = d.Insert(c,"blueberry_questions",map[string]any{"kind":kind,"body":body,"created_by":cfg.AdminID,"active":true},nil);_ = d.Delete(c,"admin_content_sessions","admin_id=eq."+idq(cfg.AdminID));send(c,t,m.Chat.ID,"✅ تمت إضافة المحتوى.",admin());return}}};var ss []sess;_ = d.Select(c,"message_sessions","select=recipient_id,is_anonymous,expires_at&sender_id=eq."+idq(m.From.ID)+"&limit=1",&ss);if len(ss)==0||time.Now().After(ss[0].Expires){send(c,t,m.Chat.ID,"اختر طريقة إرسال رسالتك:",modes());return};s:=ss[0];var blocked []map[string]any;_ = d.Select(c,"blocked_users","select=blocked_id&owner_id=eq."+idq(s.Recipient)+"&blocked_id=eq."+idq(m.From.ID)+"&limit=1",&blocked);var muted []map[string]any;_ = d.Select(c,"muted_users","select=muted_id&owner_id=eq."+idq(s.Recipient)+"&muted_id=eq."+idq(m.From.ID)+"&limit=1",&muted);if len(blocked)>0||len(muted)>0{send(c,t,m.Chat.ID,"لا يمكنك مراسلة صاحب هذا الرابط حالياً.",nil);return};copied,e:=t.Copy(c,s.Recipient,m.Chat.ID,m.MessageID,nil);if e!=nil{send(c,t,m.Chat.ID,"تعذر إرسال الرسالة. حاول لاحقاً.",nil);return};_ = d.Insert(c,"inbox_messages",map[string]any{"sender_id":m.From.ID,"recipient_id":s.Recipient,"telegram_message_id":copied.MessageID,"content_type":blueberry.MessageType(*m),"is_anonymous":s.Anon,"status":"delivered"},nil);notice:="💮 وصلت لك رسالة جديدة\\n\\n💖 المحتوى ↓↓↓";if !s.Anon{sender:=getUser(c,d,m.From.ID);label:="مستخدم";if sender!=nil{if sender.Username!=""{label="@"+sender.Username}else if sender.First!=""{label=sender.First}};notice="💮 وصلت لك رسالة من "+label+"\\n\\n💖 المحتوى ↓↓↓"};send(c,t,s.Recipient,notice,kb([]btn{b("↩️ رد","reply:"+idq(m.From.ID))},[]btn{b("🚫 حظر","block:"+idq(m.From.ID)),b("⚠️ إبلاغ","report:"+idq(m.From.ID))}));send(c,t,m.Chat.ID,"تم إرسال رسالتك بنجاح ✨",nil)}
-func admin()markup{return kb([]btn{b("📊 الإحصائيات","admin:stats"),b("📥 الرسائل","admin:inbox")},[]btn{b("👥 المستخدمون","admin:users"),b("⚠️ البلاغات","admin:reports")},[]btn{b("🚫 المحظورون","admin:blocked"),b("🔇 المكتومون","admin:muted")},[]btn{b("⛔ حظر مستخدم","admin:block"),b("🔊 إلغاء حظر","admin:unblock")},[]btn{b("🔇 كتم مستخدم","admin:mute"),b("🔔 إلغاء كتم","admin:unmute")},[]btn{b("🧹 مسح المحظورين","admin:clearblocked"),b("🧹 مسح المكتومين","admin:clearmuted")},[]btn{b("✏️ تعديل الترحيب","admin:setwelcome"),b("♻️ إعادة الترحيب","admin:resetwelcome")},[]btn{b("🧠 الأسئلة والتحديات","admin:questions")},[]btn{b("⚙️ الإعدادات","admin:settings")})}
-func callback(c context.Context,cfg blueberry.Config,d *blueberry.DB,t *blueberry.Telegram,q *blueberry.Callback){if q.Message==nil{return};id:=q.From.ID;chat:=q.Message.Chat.ID;data:=q.Data;if strings.HasPrefix(data,"admin:")&&id!=cfg.AdminID{_ = t.Answer(c,q.ID,"غير مصرح");return};_ = t.Answer(c,q.ID,"");switch{case strings.HasPrefix(data,"lang:"):lang:=strings.TrimPrefix(data,"lang:");_ = d.Upsert(c,"users","on_conflict=telegram_id",map[string]any{"telegram_id":id,"language":lang,"language_selected":true});u:=getUser(c,d,id);send(c,t,chat,"أهلاً بك في Blueberry 👋",home());if u!=nil&&u.Recipient!=nil{if u.PendingConfession{send(c,t,chat,"💌 اضغط لإرسال اعتراف مجهول:",kb([]btn{b("💖 إرسال اعتراف","confession:link_send")}))}else{send(c,t,chat,"💖 اضغط لبدء الاستشارة:",kb([]btn{b("🫐 شاورني","ask:"+idq(*u.Recipient))}))}}
-case data=="home":send(c,t,chat,"🫐 القائمة الرئيسية",home());case data=="change_language":send(c,t,chat,"اختر لغتك:",languages());case data=="confessions":send(c,t,chat,"💌 قسم الاعترافات",kb([]btn{b("🔗 إنشاء رابط اعترافاتي","confession:create")},[]btn{b("💖 إرسال اعتراف مجهول","confession:send")},[]btn{b("⬅️ رجوع","home"),b("🗑 حذف","ui:delete")}))
-case data=="consult":send(c,t,chat,"🫐 قسم شاورني",kb([]btn{b("✨ إنشاء رابطي الخاص","consult:create")}));case data=="confession:create"||data=="consult:create":u:=getUser(c,d,id);code:="";field:="confession_code";if data=="consult:create"{field="consultation_code"};if u!=nil{if field=="confession_code"{code=u.Confess}else{code=u.Consult}};if code==""{code=fmt.Sprintf("%x%x",time.Now().UnixNano(),id);if len(code)>16{code=code[:16]};_ = d.Update(c,"users","telegram_id=eq."+idq(id),map[string]any{field:code})};me,e:=t.GetMe(c);if e!=nil{send(c,t,chat,"تعذر إنشاء الرابط.",nil);return};link:="https://t.me/"+me.Username+"?start="+code;share:="https://t.me/share/url?url="+url.QueryEscape(link);send(c,t,chat,"رابطك الشخصي:\n"+link,kb([]btn{{Text:"📋 نسخ الرابط",Copy:&copyData{link}}},[]btn{ {Text:"📤 مشاركة الرابط",URL:share} },[]btn{b("⬅️ رجوع","home")}));case data=="confession:send":startSession(c,d,t,id,cfg.AdminID,true);case data=="confession:link_send":u:=getUser(c,d,id);if u==nil||u.Recipient==nil||*u.Recipient==id{send(c,t,chat,"الرابط غير صالح أو منتهي.",nil)}else{to:=*u.Recipient;_ = d.Update(c,"users","telegram_id=eq."+idq(id),map[string]any{"pending_recipient_id":nil,"pending_confession":false});startSession(c,d,t,id,to,true)}
-case data=="games":send(c,t,chat,"🎮 الألعاب والأسئلة",kb([]btn{b("❓ سؤال عشوائي","play:question")},[]btn{b("🎯 تحدٍ عشوائي","play:challenge")},[]btn{b("⬅️ رجوع","home"),b("🗑 حذف","ui:delete")}))
-case data=="play:question"||data=="play:challenge":kind:=strings.TrimPrefix(data,"play:");var rows []struct{Body string `json:"body"`};_ = d.Select(c,"blueberry_questions","select=body&kind=eq."+kind+"&active=eq.true&limit=100",&rows);if len(rows)==0{send(c,t,chat,"لا يوجد محتوى حالياً.",nil)}else{send(c,t,chat,rows[time.Now().UnixNano()%int64(len(rows))].Body,kb([]btn{b("🔄 واحد آخر",data)},[]btn{b("🏠 القائمة الرئيسية","home")}))}
-case strings.HasPrefix(data,"mode:"):u:=getUser(c,d,id);to:=cfg.AdminID;if u!=nil&&u.Recipient!=nil{to=*u.Recipient;_ = d.Update(c,"users","telegram_id=eq."+idq(id),map[string]any{"pending_recipient_id":nil})};startSession(c,d,t,id,to,strings.HasSuffix(data,"anon"));case strings.HasPrefix(data,"ask:"):to,_:=strconv.ParseInt(strings.TrimPrefix(data,"ask:"),10,64);_ = d.Update(c,"users","telegram_id=eq."+idq(id),map[string]any{"pending_recipient_id":to});send(c,t,chat,"اختر طريقة الإرسال:",modes())
-case data=="donate":send(c,t,chat,"تبرع لبوت Blueberry جعلها في ميزان حسناتك ⭐",kb([]btn{b("⭐ 10 Stars","stars:10")},[]btn{b("⭐ 50 Stars","stars:50")},[]btn{b("⭐ 100 Stars","stars:100")}))
-case strings.HasPrefix(data,"stars:"):amount,_:=strconv.Atoi(strings.TrimPrefix(data,"stars:"));if amount==10||amount==50||amount==100||amount==250{_ = t.Call(c,"sendInvoice",map[string]any{"chat_id":chat,"title":"دعم Blueberry","description":"تبرع لبوت Blueberry جعلها في ميزان حسناتك","payload":"blueberry-donation","provider_token":"","currency":"XTR","prices":[]map[string]any{{"label":"Telegram Stars","amount":amount}}},nil)}
-case strings.HasPrefix(data,"reply:"):if id!=cfg.AdminID{_ = t.Answer(c,q.ID,"غير مصرح");return};to,_:=strconv.ParseInt(strings.TrimPrefix(data,"reply:"),10,64);var owned []map[string]any;_ = d.Select(c,"inbox_messages","select=id&recipient_id=eq."+idq(cfg.AdminID)+"&sender_id=eq."+idq(to)+"&limit=1",&owned);if len(owned)==0{send(c,t,chat,"المحادثة غير موجودة.",nil)}else{send(c,t,chat,"اختر طريقة الرد:",kb([]btn{b("🕶 رد مجهول","replymode:anon:"+idq(to))},[]btn{b("👤 إظهار هويتي","replymode:direct:"+idq(to))}))};case strings.HasPrefix(data,"replymode:"):if id!=cfg.AdminID{_ = t.Answer(c,q.ID,"غير مصرح");return};parts:=strings.Split(data,":");if len(parts)!=3{return};to,_:=strconv.ParseInt(parts[2],10,64);var owned []map[string]any;_ = d.Select(c,"inbox_messages","select=id&recipient_id=eq."+idq(cfg.AdminID)+"&sender_id=eq."+idq(to)+"&limit=1",&owned);if len(owned)==0{send(c,t,chat,"المحادثة غير موجودة.",nil)}else{startSession(c,d,t,id,to,parts[1]=="anon")};case strings.HasPrefix(data,"block:"):if id!=cfg.AdminID{_ = t.Answer(c,q.ID,"غير مصرح");return};to,_:=strconv.ParseInt(strings.TrimPrefix(data,"block:"),10,64);_ = d.Upsert(c,"blocked_users","on_conflict=owner_id,blocked_id",map[string]any{"owner_id":cfg.AdminID,"blocked_id":to});send(c,t,chat,"تم حظر المرسل.",nil);case strings.HasPrefix(data,"unblock:"):if id!=cfg.AdminID{return};to,_:=strconv.ParseInt(strings.TrimPrefix(data,"unblock:"),10,64);_ = d.Delete(c,"blocked_users","owner_id=eq."+idq(cfg.AdminID)+"&blocked_id=eq."+idq(to));send(c,t,chat,"تم إلغاء الحظر.",nil);case strings.HasPrefix(data,"unmute:"):if id!=cfg.AdminID{return};to,_:=strconv.ParseInt(strings.TrimPrefix(data,"unmute:"),10,64);_ = d.Delete(c,"muted_users","owner_id=eq."+idq(cfg.AdminID)+"&muted_id=eq."+idq(to));send(c,t,chat,"تم إلغاء الكتم.",nil);case strings.HasPrefix(data,"report:"):if id!=cfg.AdminID{return};to,_:=strconv.ParseInt(strings.TrimPrefix(data,"report:"),10,64);_ = d.Insert(c,"message_reports",map[string]any{"reporter_id":cfg.AdminID,"reported_id":to,"reason":"Reported from inbox","status":"open"},nil);send(c,t,chat,"تم تسجيل البلاغ.",nil)
-case data=="ui:delete":_ = t.Delete(c,chat,q.Message.MessageID);case data=="admin:questions":send(c,t,chat,"إدارة الأسئلة والتحديات",kb([]btn{b("➕ إضافة سؤال","admin:add_question")},[]btn{b("➕ إضافة تحدٍ","admin:add_challenge")},[]btn{b("⬅️ رجوع","admin:back")}));case data=="admin:add_question"||data=="admin:add_challenge":_ = d.Upsert(c,"admin_content_sessions","on_conflict=admin_id",map[string]any{"admin_id":cfg.AdminID,"action":strings.TrimPrefix(data,"admin:"),"expires_at":time.Now().Add(10*time.Minute).UTC().Format(time.RFC3339)});send(c,t,chat,"أرسل نص المحتوى الآن.",nil);case data=="admin:back":send(c,t,chat,"لوحة المطور",admin());case strings.HasPrefix(data,"admin:"):botadmin.HandleAdmin(c,cfg,d,t,id,chat,data)}}
+
+import (
+ "context"
+ "encoding/json"
+ "fmt"
+ "net/http"
+ "strconv"
+ "strings"
+ "time"
+
+ "github.com/sedo2000/connectx-telegram-bot/pkg/blueberry"
+)
+
+type button struct { Text string `json:"text"`; Data string `json:"callback_data,omitempty"` }
+type keyboard struct { Rows [][]button `json:"inline_keyboard"` }
+func btn(text,data string) button { return button{Text:text,Data:data} }
+func keys(rows ...[]button) keyboard { return keyboard{Rows:rows} }
+func send(ctx context.Context,tg *blueberry.Telegram,chat int64,text string,kb any) { if _,e:=tg.Send(ctx,chat,text,kb);e!=nil { fmt.Println("send:",e) } }
+func idstr(id int64) string { return strconv.FormatInt(id,10) }
+
+type session struct {
+ UserID int64 `json:"user_id"`
+ Mode string `json:"mode"`
+ Stage string `json:"stage"`
+ Pending int64 `json:"pending_message_id"`
+ Expires time.Time `json:"expires_at"`
+}
+func getSession(ctx context.Context,db *blueberry.DB,id int64)(*session,error) {
+ var rows []session
+ e:=db.Select(ctx,"blue_contact_sessions","select=user_id,mode,stage,pending_message_id,expires_at&user_id=eq."+idstr(id)+"&limit=1",&rows)
+ if e!=nil||len(rows)==0{return nil,e};return &rows[0],nil
+}
+func removeSession(ctx context.Context,db *blueberry.DB,id int64){_ = db.Delete(ctx,"blue_contact_sessions","user_id=eq."+idstr(id))}
+func home() keyboard { return keys([]button{btn("💬 تواصل مع Blue","contact")},[]button{btn("⭐ تبرع الآن","donate")},[]button{btn("🎮 الألعاب","games")}) }
+func modes() keyboard { return keys([]button{btn("👤 إظهار هويتي","mode:identified")},[]button{btn("🕶 إرسال مجهول","mode:anonymous")},[]button{btn("❌ إلغاء","cancel")}) }
+func cancelKeyboard() keyboard { return keys([]button{btn("❌ إلغاء","cancel")}) }
+func Handler(w http.ResponseWriter,r *http.Request) {
+ w.Header().Set("Content-Type","application/json; charset=utf-8")
+ if r.Method!="POST"{w.WriteHeader(405);_ = json.NewEncoder(w).Encode(map[string]any{"ok":false});return}
+ cfg:=blueberry.LoadConfig()
+ if cfg.Token==""||cfg.SupabaseURL==""||cfg.SupabaseKey==""{w.WriteHeader(500);_ = json.NewEncoder(w).Encode(map[string]any{"ok":false});return}
+ if cfg.Secret==""||r.Header.Get("X-Telegram-Bot-Api-Secret-Token")!=cfg.Secret{w.WriteHeader(401);_ = json.NewEncoder(w).Encode(map[string]any{"ok":false});return}
+ var u blueberry.Update
+ if e:=json.NewDecoder(http.MaxBytesReader(w,r.Body,10<<20)).Decode(&u);e!=nil{w.WriteHeader(400);_ = json.NewEncoder(w).Encode(map[string]any{"ok":false});return}
+ tg:=blueberry.NewTelegram(cfg.Token);db:=blueberry.NewDB(cfg);tg.DB=db;ctx:=r.Context()
+ if u.PreCheckoutQuery!=nil{_ = tg.Call(ctx,"answerPreCheckoutQuery",map[string]any{"pre_checkout_query_id":u.PreCheckoutQuery.ID,"ok":true},nil)} else if u.CallbackQuery!=nil{onCallback(ctx,cfg,db,tg,u.CallbackQuery)} else if u.Message!=nil{onMessage(ctx,cfg,db,tg,u.Message)}
+ _ = json.NewEncoder(w).Encode(map[string]bool{"ok":true})
+}
+func onMessage(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,m *blueberry.Message) {
+ if m.From==nil||m.Chat.Type!="private"{return}
+ text:=strings.TrimSpace(m.Text)
+ if strings.HasPrefix(text,"/start"){send(ctx,tg,m.Chat.ID,"أهلاً بك! هذا بوت تواصل مباشر مع Blue. اختر من القائمة:",home());return}
+ if text=="/cancel"||text=="/stop"{cancelDraft(ctx,db,tg,m.From.ID,m.Chat.ID);return}
+ if m.SuccessfulPayment!=nil{send(ctx,tg,m.Chat.ID,"شكراً جزيلاً على دعمك لـ Blue ⭐",home());return}
+ s,e:=getSession(ctx,db,m.From.ID)
+ if e!=nil{send(ctx,tg,m.Chat.ID,"حدث خطأ مؤقت. حاول مجدداً.",home());return}
+ if s==nil||time.Now().After(s.Expires){if s!=nil{removeSession(ctx,db,m.From.ID)};send(ctx,tg,m.Chat.ID,"اختر من القائمة الرئيسية:",home());return}
+ if s.Stage=="awaiting_content" {
+  if blueberry.MessageType(*m)=="other"{send(ctx,tg,m.Chat.ID,"أرسل نصاً أو صورة أو فيديو أو ملفاً أو أي نوع وسائط تدعمه تيليجرام.",cancelKeyboard());return}
+  preview,e:=tg.Copy(ctx,m.Chat.ID,m.Chat.ID,m.MessageID,keys([]button{btn("✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))
+  if e!=nil{send(ctx,tg,m.Chat.ID,"تعذر تجهيز المعاينة. أعد المحاولة أو ألغِ العملية.",cancelKeyboard());return}
+  _ = db.Update(ctx,"blue_contact_sessions","user_id=eq."+idstr(m.From.ID),map[string]any{"stage":"awaiting_confirmation","pending_message_id":preview.MessageID,"updated_at":time.Now().UTC().Format(time.RFC3339),"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339)})
+  send(ctx,tg,m.Chat.ID,"هل تريد إرسال هذا المحتوى إلى Blue؟",nil)
+  return
+ }
+ if s.Stage=="awaiting_confirmation"{send(ctx,tg,m.Chat.ID,"أكد إرسال المعاينة الحالية أو ألغِها أولاً.",keys([]button{btn("✅ تأكيد الإرسال","confirm")},[]button{btn("❌ إلغاء","cancel")}))}
+}
+func cancelDraft(ctx context.Context,db *blueberry.DB,tg *blueberry.Telegram,user,chat int64) {
+ s,_:=getSession(ctx,db,user);if s!=nil&&s.Pending>0{_ = tg.Delete(ctx,chat,s.Pending)}
+ removeSession(ctx,db,user);send(ctx,tg,chat,"تم إلغاء الإرسال.",home())
+}
+func onCallback(ctx context.Context,cfg blueberry.Config,db *blueberry.DB,tg *blueberry.Telegram,q *blueberry.Callback) {
+ if q.Message==nil{return};user:=q.From.ID;chat:=q.Message.Chat.ID;data:=q.Data;_ = tg.Answer(ctx,q.ID,"")
+ switch data {
+ case "home":send(ctx,tg,chat,"القائمة الرئيسية:",home())
+ case "contact":send(ctx,tg,chat,"اختر طريقة إرسال رسالتك:",modes())
+ case "games":send(ctx,tg,chat,"🎮 الألعاب
+قريباً…",keys([]button{btn("⬅️ رجوع","home")}))
+ case "donate":send(ctx,tg,chat,"اختر قيمة التبرع لدعم Blue ⭐",keys([]button{btn("⭐ 10 Stars","stars:10")},[]button{btn("⭐ 50 Stars","stars:50")},[]button{btn("⭐ 100 Stars","stars:100")},[]button{btn("⬅️ رجوع","home")}))
+ case "cancel":cancelDraft(ctx,db,tg,user,chat)
+ case "confirm":
+  s,e:=getSession(ctx,db,user);if e!=nil||s==nil||s.Stage!="awaiting_confirmation"||s.Pending==0{send(ctx,tg,chat,"لا توجد رسالة بانتظار التأكيد.",home());return}
+  copied,e:=tg.Copy(ctx,cfg.AdminID,chat,s.Pending,nil);if e!=nil{send(ctx,tg,chat,"تعذر إرسال رسالتك إلى Blue. حاول مجدداً.",nil);return}
+  if s.Mode=="identified"{who:=fmt.Sprintf("👤 رسالة بهوية ظاهرة\nالاسم: %s",q.From.FirstName);if q.From.Username!=""{who+="\nالمعرف: @"+q.From.Username};send(ctx,tg,cfg.AdminID,who,nil)}else{send(ctx,tg,cfg.AdminID,"🕶 وصلت رسالة مجهولة من مستخدم.",nil)}
+  _ = copied
+  _ = tg.Delete(ctx,chat,s.Pending);removeSession(ctx,db,user);send(ctx,tg,chat,"✅ تم إرسال رسالتك إلى Blue بنجاح.",home())
+ default:
+  if strings.HasPrefix(data,"mode:"){
+   mode:=strings.TrimPrefix(data,"mode:");if mode!="identified"&&mode!="anonymous"{return}
+   _ = db.Upsert(ctx,"blue_contact_sessions","on_conflict=user_id",map[string]any{"user_id":user,"mode":mode,"stage":"awaiting_content","pending_message_id":nil,"expires_at":time.Now().Add(30*time.Minute).UTC().Format(time.RFC3339),"updated_at":time.Now().UTC().Format(time.RFC3339)})
+   send(ctx,tg,chat,"أرسل الآن رسالتك إلى Blue. يمكنك كتابة نص أو إرفاق صور أو فيديو أو صوت أو ملصق أو مستند أو أي وسائط يدعمها تيليجرام.\n\nيمكنك الإلغاء في أي وقت.",cancelKeyboard())
+  }else if strings.HasPrefix(data,"stars:"){
+   amount,_:=strconv.Atoi(strings.TrimPrefix(data,"stars:"));if amount!=10&&amount!=50&&amount!=100{return}
+   _ = tg.Call(ctx,"sendInvoice",map[string]any{"chat_id":chat,"title":"دعم Blue","description":"تبرع لدعم بوت التواصل","payload":"blue-donation-"+idstr(user),"provider_token":"","currency":"XTR","prices":[]map[string]any{{"label":"Telegram Stars","amount":amount}}},nil)
+  }
+ }
+}
